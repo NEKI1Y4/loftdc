@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Панель{% endblock %} — LOFT DC Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@400;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+<div class="grain"></div>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-stack">
+    {% for cat, msg in messages %}
+    <div class="flash flash-{{ cat }}"><span>{{ msg }}</span><button onclick="this.parentElement.remove()">✕</button></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<div class="admin-wrap">
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar">
+    <div class="admin-brand">
+      <a href="{{ url_for('main.index') }}" class="logo">LOFT<span>DC</span></a>
+      <p>{{ 'АДМИНИСТРАТОР' if current_user.is_admin else 'МЕНЕДЖЕР' }}</p>
+    </div>
+    <nav class="admin-nav-menu">
+      <div class="admin-nav-section">Обзор</div>
+      <a href="{{ url_for('admin.dashboard') }}" class="admin-nav-link {{ 'active' if request.endpoint == 'admin.dashboard' }}"><span class="ni">📊</span> Дашборд</a>
+
+      <div class="admin-nav-section">Контент</div>
+      <a href="{{ url_for('admin.products') }}" class="admin-nav-link {{ 'active' if 'products' in request.endpoint }}"><span class="ni">📦</span> Товары</a>
+      <a href="{{ url_for('admin.articles') }}" class="admin-nav-link {{ 'active' if 'articles' in request.endpoint }}"><span class="ni">📝</span> Статьи</a>
+      <a href="{{ url_for('admin.reviews') }}" class="admin-nav-link {{ 'active' if 'reviews' in request.endpoint }}"><span class="ni">⭐</span> Отзывы</a>
+
+      <div class="admin-nav-section">Продажи</div>
+      <a href="{{ url_for('admin.orders') }}" class="admin-nav-link {{ 'active' if 'orders' in request.endpoint }}">
+        <span class="ni">🛒</span> Заказы
+        {% set new_count = new_orders_count %}
+        {% if new_count > 0 %}<span style="margin-left:auto;background:var(--red);color:#fff;font-size:9px;padding:2px 7px;border-radius:10px">{{ new_count }}</span>{% endif %}
+      </a>
+      <a href="{{ url_for('admin.refunds') }}" class="admin-nav-link {{ 'active' if 'refund' in request.endpoint }}">
+        <span class="ni">↩</span> Возвраты
+        {% set ref_count = pending_refunds_count %}
+        {% if ref_count > 0 %}<span style="margin-left:auto;background:var(--accent-d);color:#fff;font-size:9px;padding:2px 7px;border-radius:10px">{{ ref_count }}</span>{% endif %}
+      </a>
+      <a href="{{ url_for('admin.finance') }}" class="admin-nav-link {{ 'active' if 'finance' in request.endpoint }}">
+        <span class="ni">💰</span> Финансы
+      </a>
+      <a href="{{ url_for('admin.reports') }}" class="admin-nav-link {{ 'active' if 'report' in request.endpoint }}">
+        <span class="ni">📊</span> Отчёты
+      </a>
+      <a href="{{ url_for('admin.messages') }}" class="admin-nav-link {{ 'active' if 'messages' in request.endpoint }}">
+        <span class="ni">✉️</span> Сообщения
+        {% set msg_count = unread_msg_count %}
+        {% if msg_count > 0 %}<span style="margin-left:auto;background:var(--accent-d);color:#fff;font-size:9px;padding:2px 7px;border-radius:10px">{{ msg_count }}</span>{% endif %}
+      </a>
+
+      {% if current_user.is_admin %}
+      <div class="admin-nav-section">Система</div>
+      <a href="{{ url_for('admin.users') }}" class="admin-nav-link {{ 'active' if 'users' in request.endpoint }}"><span class="ni">👥</span> Пользователи</a>
+      <a href="{{ url_for('admin.coupons') }}" class="admin-nav-link {{ 'active' if 'coupons' in request.endpoint }}"><span class="ni">🎟</span> Промокоды</a>
+      {% endif %}
+
+      <div class="admin-nav-section">Сайт</div>
+      <a href="{{ url_for('main.index') }}" target="_blank" class="admin-nav-link"><span class="ni">🌐</span> Открыть сайт</a>
+    </nav>
+    <div class="admin-footer-nav">
+      <div class="admin-user"><strong>{{ current_user.name }}</strong>{{ current_user.email }}</div>
+      <a href="{{ url_for('auth.logout') }}" class="admin-nav-link" style="padding:8px 0">↩ Выйти</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="admin-burger" onclick="toggleAdminSidebar()" aria-label="Меню">☰</button>
+        <div class="admin-page-title">{% block page_title %}Панель{% endblock %}</div>
+      </div>
+      <div style="display:flex;gap:10px">{% block topbar_actions %}{% endblock %}</div>
+    </div>
+    <div class="admin-content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+<script>
+function toggleAdminSidebar() {
+  document.querySelector('.admin-sidebar').classList.toggle('open');
+}
+// Закрыть сайдбар при клике вне на мобайл
+document.addEventListener('click', function(e) {
+  const sidebar = document.querySelector('.admin-sidebar');
+  const burger = document.querySelector('.admin-burger');
+  if (window.innerWidth < 960 && sidebar && burger) {
+    if (!sidebar.contains(e.target) && e.target !== burger) {
+      sidebar.classList.remove('open');
+    }
+  }
+});
+</script>
+</body>
+</html>

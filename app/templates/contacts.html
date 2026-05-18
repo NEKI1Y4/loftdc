@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Контакты{% endblock %}
+{% block content %}
+<div class="contacts-grid">
+  <div>
+    <h1 style="font-family:var(--font-d);font-size:clamp(60px,8vw,100px);line-height:.95;margin-bottom:48px">КОН<br>ТАКТЫ</h1>
+    <div class="contact-block">
+      <div class="contact-label">Адрес шоурума</div>
+      <div class="contact-value">Москва, Переведеновский<br>переулок, 21 стр.9</div>
+      <div class="contact-sub">Метро «Бауманская» — 10 мин.</div>
+    </div>
+    <div class="contact-block">
+      <div class="contact-label">Телефон</div>
+      <div class="contact-value"><a href="tel:+79964419878">+7 (996) 441-98-78</a></div>
+      <div class="contact-sub">Ежедневно 10:00 — 20:00</div>
+    </div>
+    <div class="contact-block">
+      <div class="contact-label">Email</div>
+      <div class="contact-value"><a href="mailto:info@loftdc.ru">info@loftdc.ru</a></div>
+      <div class="contact-sub">Ответ в течение 2 часов</div>
+    </div>
+    <div class="contact-block">
+      <div class="contact-label">Режим работы</div>
+      <div class="contact-value">Ежедневно 10:00 — 20:00</div>
+      <div class="contact-sub">Без выходных и праздников</div>
+    </div>
+    <div class="social-links">
+      <a href="#" class="social-a">вк</a>
+      <a href="#" class="social-a">тг</a>
+      <a href="#" class="social-a">ig</a>
+      <a href="#" class="social-a">▶</a>
+    </div>
+  </div>
+  <div>
+    <h2 style="font-family:var(--font-d);font-size:44px;margin-bottom:32px">НАПИСАТЬ НАМ</h2>
+    <form id="contactForm" onsubmit="sendContact(event)">
+      <div class="form-group"><label>Ваше имя *</label><input type="text" id="cName" placeholder="Иван Петров" required></div>
+      <div class="form-row">
+        <div class="form-group"><label>Email *</label><input type="email" id="cEmail" placeholder="ivan@example.com" required></div>
+        <div class="form-group"><label>Телефон</label><input type="tel" id="cPhone" placeholder="+7 (999) 123-45-67"></div>
+      </div>
+      <div class="form-group"><label>Тема</label>
+        <select id="cSubject">
+          <option>Общий вопрос</option>
+          <option>Заказ мебели</option>
+          <option>Индивидуальный проект</option>
+          <option>Сотрудничество</option>
+          <option>Дизайнерская программа</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Сообщение *</label><textarea id="cMsg" rows="5" style="resize:none" placeholder="Опишите ваш запрос..." required></textarea></div>
+      <button type="submit" class="btn-primary">ОТПРАВИТЬ СООБЩЕНИЕ →</button>
+      <div id="contactResult" style="margin-top:16px;font-family:var(--font-m);font-size:11px"></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function sendContact(e) {
+  e.preventDefault();
+  const res = await fetch('{{ url_for("api.contact") }}', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      name: document.getElementById('cName').value,
+      email: document.getElementById('cEmail').value,
+      phone: document.getElementById('cPhone').value,
+      subject: document.getElementById('cSubject').value,
+      text: document.getElementById('cMsg').value
+    })
+  });
+  const json = await res.json();
+  const el = document.getElementById('contactResult');
+  el.textContent = json.msg;
+  el.style.color = json.ok ? 'var(--green)' : 'var(--red)';
+  if (json.ok) document.getElementById('contactForm').reset();
+}
+</script>
+{% endblock %}

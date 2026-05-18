@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}500 — Ошибка сервера{% endblock %}
+{% block content %}
+<div class="error-page">
+  <div class="error-code">500</div>
+  <div class="error-title">ОШИБКА СЕРВЕРА</div>
+  <p class="error-text">Что-то пошло не так. Попробуйте позже.</p>
+  <a href="{{ url_for('main.index') }}" class="btn-primary">НА ГЛАВНУЮ</a>
+</div>
+{% endblock %}

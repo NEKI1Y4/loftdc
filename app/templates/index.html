@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-tag">Официальный производитель · Москва · с 2017 года</div>
+    <h1 class="hero-title">LOFT<span class="line2">DC</span></h1>
+    <p class="hero-desc">Элитная мебель в стиле лофт. Собственное производство. Гарантия до 5 лет на каждое изделие.</p>
+    <div class="hero-btns">
+      <a href="{{ url_for('catalog.index') }}" class="btn-primary">СМОТРЕТЬ КАТАЛОГ</a>
+      <a href="#mapSection" class="btn-outline">НАШИ КООРДИНАТЫ</a>
+    </div>
+  </div>
+  <div class="hero-scroll">ПРОКРУТИТЬ</div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item"><span class="stat-num">{{ featured|length + 6 }}</span><span class="stat-label">Моделей в каталоге</span></div>
+  <div class="stat-item"><span class="stat-num">1 200+</span><span class="stat-label">Выполненных заказов</span></div>
+  <div class="stat-item"><span class="stat-num">7</span><span class="stat-label">Лет на рынке</span></div>
+  <div class="stat-item"><span class="stat-num">5</span><span class="stat-label">Лет гарантии</span></div>
+  <div class="stat-item"><span class="stat-num">98%</span><span class="stat-label">Довольных клиентов</span></div>
+</div>
+
+<!-- CATEGORIES -->
+<section class="section reveal">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <h2 class="section-title">КАТЕГОРИИ</h2>
+    <div class="section-line"></div>
+  </div>
+  {% set cat_icons = {'Столы':'🍽','Стулья':'🪑','Диваны':'🛋','Стеллажи':'📚','Кресла':'🪑','Тумбы':'🗄','Кровати':'🛏','Шкафы':'🚪','Освещение':'💡'} %}
+  <div class="cat-grid">
+    {% for c in cats %}
+    <a href="{{ url_for('catalog.index', cat=c.name) }}" class="cat-card">
+      <div class="cat-icon">{{ cat_icons.get(c.name, '📦') }}</div>
+      <div class="cat-name">{{ c.name.upper() }}</div>
+      <div class="cat-count">{{ c.count }} товаров</div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FEATURED -->
+<section class="section reveal">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <h2 class="section-title">ХИТЫ ПРОДАЖ</h2>
+    <div class="section-line"></div>
+    <a href="{{ url_for('catalog.index') }}" class="btn-ghost" style="white-space:nowrap">Весь каталог →</a>
+  </div>
+  <div class="product-grid">
+    {% for p in featured %}
+    {% set wished = current_user.is_authenticated and p.id in wish_ids %}
+    <a href="{{ url_for('catalog.product', pid=p.id) }}" class="product-card">
+      {% if p.badge %}<div class="p-badge {{ p.badge_class }}">{{ p.badge.upper() }}</div>{% endif %}
+      <div class="p-img"><div class="p-img-inner">{{ p.emoji }}</div></div>
+      {% if current_user.is_authenticated %}
+      <form method="POST" action="{{ url_for('cart.wish_toggle', pid=p.id) }}" style="position:absolute;top:14px;right:58px">
+        <button type="submit" class="p-wish {{ 'wished' if wished }}" onclick="event.stopPropagation()">{{ '♥' if wished else '♡' }}</button>
+      </form>
+      {% endif %}
+      <form method="POST" action="{{ url_for('cart.add', pid=p.id) }}" style="position:absolute;top:14px;right:14px">
+        <input type="hidden" name="qty" value="1">
+        <button type="submit" class="p-add" onclick="event.stopPropagation()">+</button>
+      </form>
+      <div class="p-overlay">
+        <div class="p-info">
+          <div class="p-cat">{{ p.category }}</div>
+          <div class="p-name">{{ p.name }}</div>
+          <div class="p-price">{{ '{:,}'.format(p.price).replace(',', ' ') }} ₽
+            {% if p.old_price %}<span class="old">{{ '{:,}'.format(p.old_price).replace(',', ' ') }} ₽</span>{% endif %}
+          </div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- REVIEWS -->
+<section class="section reveal" style="background:var(--gray-900);padding:80px 48px">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <h2 class="section-title">ОТЗЫВЫ</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="review-grid">
+    {% for r in reviews %}
+    <div class="review-card">
+      <div class="review-stars">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</div>
+      <div class="review-text">"{{ r.text }}"</div>
+      <div class="review-author">{{ r.author }}</div>
+      <div class="review-product">{{ r.product.name if r.product }}</div>
+    </div>
+    {% else %}
+    <div style="color:var(--gray-600);font-style:italic;grid-column:1/-1;text-align:center;padding:40px">Будьте первым, кто оставит отзыв!</div>
+    {% endfor %}
+  </div>
+  {% if current_user.is_authenticated %}
+  <div style="text-align:center;margin-top:40px">
+    <a href="{{ url_for('catalog.index') }}" class="btn-outline">ОСТАВИТЬ ОТЗЫВ</a>
+  </div>
+  {% endif %}
+</section>
+
+<div class="divider"></div>
+
+<!-- BLOG -->
+<section class="section reveal">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <h2 class="section-title">ЖУРНАЛ</h2>
+    <div class="section-line"></div>
+    <a href="{{ url_for('blog.index') }}" class="btn-ghost" style="white-space:nowrap">Все статьи →</a>
+  </div>
+  <div class="blog-grid">
+    {% for a in articles %}
+    <a href="{{ url_for('blog.detail', aid=a.id) }}" class="blog-card">
+      <div class="blog-card-img">{{ a.emoji }}</div>
+      <div class="blog-card-body">
+        <div class="blog-card-cat">{{ a.category }}</div>
+        <div class="blog-card-title">{{ a.title }}</div>
+        <div class="blog-card-text">{{ a.description[:120] }}</div>
+        <div class="blog-card-date">{{ a.created_at.strftime('%d %B %Y') }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DESIGNER PROMO -->
+<section class="section reveal" style="background:linear-gradient(135deg,var(--gray-800),var(--gray-900));padding:80px 48px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center">
+    <div>
+      <div style="font-family:var(--font-m);font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:16px">ЭКСКЛЮЗИВНОЕ ПРЕДЛОЖЕНИЕ</div>
+      <h2 style="font-family:var(--font-d);font-size:64px;line-height:1;margin-bottom:20px">ДИЗАЙНЕРСКАЯ<br>ПРОГРАММА</h2>
+      <p style="color:var(--gray-200);font-style:italic;font-size:18px;margin-bottom:32px;line-height:1.75">Особые условия для дизайнеров, декораторов и студий. Скидки до 25%, приоритетное производство и персональный менеджер.</p>
+      <a href="{{ url_for('main.contacts') }}" class="btn-primary">СВЯЗАТЬСЯ С НАМИ</a>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px">
+      {% for num, label in [('25%','СКИДКА'),('24h','ОТВЕТ'),('∞','ПРОЕКТОВ'),('1','МЕНЕДЖЕР')] %}
+      <div style="background:var(--gray-700);padding:32px;text-align:center">
+        <div style="font-family:var(--font-d);font-size:48px;color:var(--accent)">{{ num }}</div>
+        <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--gray-400);margin-top:8px">{{ label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- MAP -->
+<div class="map-section" id="mapSection">
+  <div class="map-info">
+    <h2>НАЙДИТЕ<br>НАС</h2>
+    <p style="font-style:italic;color:var(--gray-200)">Приходите в шоурум и оцените качество лично.</p>
+    <div class="map-address">📍 Москва, Переведеновский переулок, 21 стр.9</div>
+    <p>📞 <strong>+7 (996) 441-98-78</strong></p>
+    <p>📧 info@loftdc.ru</p>
+    <p style="color:var(--gray-400);font-size:14px;margin-top:12px;font-family:var(--font-m)">ПН–ВС: 10:00 — 20:00</p>
+    <div style="margin-top:28px;display:flex;gap:10px">
+      <a href="{{ url_for('main.contacts') }}" class="btn-primary btn-sm">НАПИСАТЬ НАМ</a>
+      <a href="https://yandex.ru/maps/-/CHrJm3hd" target="_blank" class="btn-outline btn-sm">МАРШРУТ</a>
+    </div>
+  </div>
+  <div id="map"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.addEventListener('load', () => initMap(55.771000, 37.694000, 'LOFT DC'));
+  {% if not wish_ids is defined %}{% set wish_ids = [] %}{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Заявки на возврат{% endblock %}
+{% block page_title %}ВОЗВРАТЫ{% endblock %}
+
+{% block content %}
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div class="admin-card-title">ЗАЯВКИ НА ВОЗВРАТ</div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span style="font-family:var(--font-m);font-size:10px;color:var(--gray-400)">
+        Всего: {{ items|length }}
+      </span>
+      <!-- Фильтр по статусу -->
+      <div style="display:flex;gap:6px">
+        {% for s, label in [('all','Все'),('pending','На рассмотрении'),('approved','Одобрены'),('rejected','Отклонены')] %}
+        <a href="{{ url_for('admin.refunds', status=s) }}"
+           style="font-family:var(--font-m);font-size:9px;letter-spacing:1px;padding:5px 12px;
+                  border:1px solid {{ 'rgba(212,197,169,.4)' if current_status==s else 'rgba(255,255,255,.1)' }};
+                  color:{{ 'var(--accent)' if current_status==s else 'var(--gray-400)' }};
+                  text-decoration:none;text-transform:uppercase">
+          {{ label }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% if items %}
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>№</th>
+          <th>Заказ</th>
+          <th>Клиент</th>
+          <th>Причина</th>
+          <th>Сумма</th>
+          <th>Дата</th>
+          <th>Статус</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in items %}
+        <tr>
+          <td style="font-family:var(--font-m);color:var(--gray-400)">#{{ r.id }}</td>
+          <td>
+            <a href="{{ url_for('admin.orders_detail', oid=r.order_id) }}"
+               style="font-family:var(--font-m);font-size:11px;color:var(--accent)">
+              Заказ #{{ r.order_id }}
+            </a>
+          </td>
+          <td>
+            <div style="font-size:14px">{{ r.user.name }}</div>
+            <div style="font-family:var(--font-m);font-size:10px;color:var(--gray-400)">{{ r.user.email }}</div>
+          </td>
+          <td style="max-width:200px">
+            <div style="font-size:13px;color:var(--gray-200);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+              {{ r.reason[:60] }}{% if r.reason|length > 60 %}…{% endif %}
+            </div>
+          </td>
+          <td style="font-family:var(--font-m);color:var(--accent)">
+            {{ '{:,}'.format(r.order.total).replace(',', ' ') }} ₽
+          </td>
+          <td style="font-family:var(--font-m);font-size:11px;color:var(--gray-400)">
+            {{ r.created_at.strftime('%d.%m.%Y') }}
+          </td>
+          <td><span class="badge-status badge-{{ r.status_color }}">{{ r.status_label }}</span></td>
+          <td>
+            <a href="{{ url_for('admin.refund_detail', rid=r.id) }}" class="btn-ghost btn-sm">→</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="padding:60px;text-align:center;font-family:var(--font-m);font-size:11px;color:var(--gray-600);letter-spacing:2px">
+    ЗАЯВОК НЕТ
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

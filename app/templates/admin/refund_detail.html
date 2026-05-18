@@ -1,0 +1,174 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Возврат #{{ r.id }}{% endblock %}
+{% block page_title %}ВОЗВРАТ #{{ r.id }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.refunds') }}" class="btn-ghost btn-sm">← Назад</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 300px;gap:24px">
+
+  <!-- Левая колонка -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+
+    <!-- Информация о заявке -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">ЗАЯВКА НА ВОЗВРАТ</div>
+        <span class="badge-status badge-{{ r.status_color }}">{{ r.status_label }}</span>
+      </div>
+      <div style="padding:24px">
+        <table style="width:100%;border-collapse:collapse">
+          {% for label, val in [
+            ('Клиент',      r.user.name),
+            ('Email',       r.user.email),
+            ('Телефон',     r.user.phone or '—'),
+            ('Дата заявки', r.created_at.strftime('%d.%m.%Y %H:%M')),
+          ] %}
+          <tr>
+            <td style="font-family:var(--font-m);font-size:10px;letter-spacing:1px;color:var(--gray-400);
+                       padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);width:35%">{{ label }}</td>
+            <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:15px">{{ val }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+
+        <div style="margin-top:20px">
+          <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:10px">ПРИЧИНА ВОЗВРАТА</div>
+          <div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);
+               padding:16px 20px;font-size:15px;font-style:italic;color:var(--gray-200);line-height:1.7">
+            {{ r.reason }}
+          </div>
+        </div>
+
+        {% if r.admin_note %}
+        <div style="margin-top:16px">
+          <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--gray-400);margin-bottom:10px">ПРИМЕЧАНИЕ АДМИНИСТРАТОРА</div>
+          <div style="background:rgba(212,197,169,.05);border:1px solid rgba(212,197,169,.15);
+               padding:16px 20px;font-size:14px;color:var(--gray-200);line-height:1.7">
+            {{ r.admin_note }}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Заказ -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">ЗАКАЗ #{{ r.order.id }}</div>
+        <a href="{{ url_for('admin.orders_detail', oid=r.order.id) }}"
+           class="btn-ghost btn-sm">Открыть заказ →</a>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th></th><th>Товар</th><th>Кол-во</th><th>Цена</th><th>Сумма</th></tr>
+          </thead>
+          <tbody>
+            {% for item in r.order.items %}
+            <tr>
+              <td style="font-size:22px">{{ item.emoji }}</td>
+              <td>{{ item.name }}</td>
+              <td style="font-family:var(--font-m)">{{ item.qty }}</td>
+              <td style="font-family:var(--font-m)">{{ '{:,}'.format(item.price).replace(',', ' ') }} ₽</td>
+              <td style="font-family:var(--font-m);color:var(--accent)">{{ '{:,}'.format(item.price*item.qty).replace(',', ' ') }} ₽</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:16px 24px;display:flex;justify-content:space-between;align-items:center;
+           border-top:1px solid rgba(255,255,255,.06)">
+        <span style="font-family:var(--font-m);font-size:10px;color:var(--gray-400)">ИТОГО К ВОЗВРАТУ</span>
+        <span style="font-family:var(--font-d);font-size:36px;color:var(--accent)">
+          {{ '{:,}'.format(r.order.total).replace(',', ' ') }} ₽
+        </span>
+      </div>
+    </div>
+
+    <!-- Документы -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">📄 ДОКУМЕНТЫ</div>
+      </div>
+      <div style="padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <a href="{{ url_for('admin.orders_doc_invoice', oid=r.order.id) }}" target="_blank"
+           style="display:block;background:rgba(212,197,169,.06);border:1px solid rgba(212,197,169,.2);
+                  padding:16px;text-decoration:none"
+           onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'">
+          <div style="font-size:24px;margin-bottom:8px">🧾</div>
+          <div style="font-family:var(--font-m);font-size:10px;letter-spacing:1px;color:var(--accent)">Счёт на оплату</div>
+          <div style="font-size:12px;color:var(--gray-400);margin-top:4px">↗ Открыть</div>
+        </a>
+        <a href="{{ url_for('admin.orders_doc_waybill', oid=r.order.id) }}" target="_blank"
+           style="display:block;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+                  padding:16px;text-decoration:none"
+           onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'">
+          <div style="font-size:24px;margin-bottom:8px">📋</div>
+          <div style="font-family:var(--font-m);font-size:10px;letter-spacing:1px;color:var(--white)">Накладная</div>
+          <div style="font-size:12px;color:var(--gray-400);margin-top:4px">↗ Открыть</div>
+        </a>
+        <a href="{{ url_for('admin.refund_doc', rid=r.id) }}" target="_blank"
+           style="display:block;background:rgba(192,57,43,.06);border:1px solid rgba(192,57,43,.2);
+                  padding:16px;text-decoration:none;grid-column:span 2"
+           onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'">
+          <div style="font-size:24px;margin-bottom:8px">↩</div>
+          <div style="font-family:var(--font-m);font-size:10px;letter-spacing:1px;color:#e74c3c">Акт возврата</div>
+          <div style="font-size:12px;color:var(--gray-400);margin-top:4px">↗ Открыть и распечатать</div>
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Правая колонка -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    {% if r.status == 'pending' %}
+    <!-- Одобрить -->
+    <div class="admin-card">
+      <div class="admin-card-header"><div class="admin-card-title">РЕШЕНИЕ</div></div>
+      <form method="POST" action="{{ url_for('admin.refund_resolve', rid=r.id) }}" style="padding:20px">
+        <div class="form-group" style="margin-bottom:14px">
+          <label>Примечание (опционально)</label>
+          <textarea name="admin_note" rows="3" style="resize:none;width:100%"
+                    placeholder="Причина отклонения или инструкция по возврату..."></textarea>
+        </div>
+        <button type="submit" name="action" value="approved"
+                class="btn-primary btn-sm btn-full" style="margin-bottom:8px">
+          ✓ ОДОБРИТЬ ВОЗВРАТ
+        </button>
+        <button type="submit" name="action" value="rejected"
+                class="btn-ghost btn-sm btn-full"
+                style="color:var(--red);border-color:var(--red)">
+          ✕ ОТКЛОНИТЬ
+        </button>
+      </form>
+    </div>
+    {% else %}
+    <div class="admin-card" style="padding:20px">
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;
+           color:var(--gray-400);margin-bottom:8px">РЕШЕНИЕ ПРИНЯТО</div>
+      <span class="badge-status badge-{{ r.status_color }}" style="font-size:13px">{{ r.status_label }}</span>
+      {% if r.resolved_at %}
+      <div style="font-family:var(--font-m);font-size:10px;color:var(--gray-600);margin-top:8px">
+        {{ r.resolved_at.strftime('%d.%m.%Y %H:%M') }}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Инфо о клиенте -->
+    <div class="admin-card">
+      <div class="admin-card-header"><div class="admin-card-title">КЛИЕНТ</div></div>
+      <div style="padding:20px">
+        <div style="font-size:16px;margin-bottom:6px">{{ r.user.name }}</div>
+        <div style="font-family:var(--font-m);font-size:11px;color:var(--gray-400);margin-bottom:3px">{{ r.user.email }}</div>
+        <div style="font-family:var(--font-m);font-size:11px;color:var(--gray-400)">{{ r.user.phone or '—' }}</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

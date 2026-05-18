@@ -1,0 +1,33 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Отзывы{% endblock %}
+{% block page_title %}ОТЗЫВЫ{% endblock %}
+{% block content %}
+<div class="admin-card">
+  <div class="admin-card-header"><div class="admin-card-title">ВСЕ ОТЗЫВЫ ({{ items|length }})</div></div>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead><tr><th>Автор</th><th>Товар</th><th>Оценка</th><th>Текст</th><th>Статус</th><th>Дата</th><th>Действия</th></tr></thead>
+      <tbody>
+        {% for r in items %}
+        <tr>
+          <td><strong>{{ r.author }}</strong></td>
+          <td style="font-size:13px">{{ r.product.name if r.product else '—' }}</td>
+          <td style="color:var(--accent)">{{ '★' * r.rating }}{{ '☆' * (5-r.rating) }}</td>
+          <td style="font-size:13px;color:var(--gray-200);max-width:260px">{{ r.text[:100] }}{% if r.text|length > 100 %}…{% endif %}</td>
+          <td><span class="badge-status {{ 'badge-green' if r.approved else 'badge-yellow' }}">{{ 'Опубликован' if r.approved else 'Скрыт' }}</span></td>
+          <td style="font-family:var(--font-m);font-size:11px;color:var(--gray-600)">{{ r.created_at.strftime('%d.%m.%Y') }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('admin.reviews_toggle', rid=r.id) }}" style="display:inline">
+              <button class="action-btn {{ 'grn' if not r.approved else '' }}">{{ '✓ Показать' if not r.approved else '○ Скрыть' }}</button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.reviews_delete', rid=r.id) }}" style="display:inline" data-confirm="Удалить отзыв?">
+              <button class="action-btn del">🗑</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}<tr><td colspan="7" class="admin-empty">НЕТ ОТЗЫВОВ</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

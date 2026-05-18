@@ -1,0 +1,20 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.db
+instance/
+.idea/
+.claude/
+app/static/img/uploads/
+*.log
+# PyInstaller
+build/
+dist/
+dist.rar
+*.spec
+# Архивы
+*.zip
+*.rar

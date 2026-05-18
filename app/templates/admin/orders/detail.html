@@ -1,0 +1,352 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Заказ #{{ o.id }}{% endblock %}
+{% block page_title %}ЗАКАЗ #{{ o.id }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('admin.orders') }}" class="btn-ghost btn-sm">← Назад</a>
+{% endblock %}
+
+{% block content %}
+{% set cm = {'Новый':'blue','В обработке':'yellow','Отправлен':'yellow','Доставлен':'green','Отменён':'red'} %}
+
+<div style="display:grid;grid-template-columns:1fr 320px;gap:24px">
+
+  <!-- ═══ ЛЕВАЯ КОЛОНКА ════════════════════════════════════════════════════ -->
+  <div style="display:flex;flex-direction:column;gap:24px">
+
+    <!-- Информация о заказе -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">ИНФОРМАЦИЯ</div>
+        <span class="badge-status badge-{{ cm.get(o.status,'blue') }}">{{ o.status }}</span>
+      </div>
+      <div style="padding:24px">
+        <table style="width:100%;border-collapse:collapse">
+          {% for label, val in [
+            ('Клиент',   o.user_name),
+            ('Телефон',  o.phone),
+            ('Адрес',    o.address),
+            ('Оплата',   o.payment),
+            ('Доставка', o.delivery),
+            ('Промокод', o.coupon_code or '—'),
+            ('Скидка',   (o.discount|string + '%') if o.discount else '—'),
+            ('Дата',     o.created_at.strftime('%d.%m.%Y %H:%M'))
+          ] %}
+          <tr>
+            <td style="font-family:var(--font-m);font-size:10px;letter-spacing:1px;color:var(--gray-400);padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);width:35%">{{ label }}</td>
+            <td style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:15px">{{ val }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% if o.comment %}
+        <div style="margin-top:16px;padding:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)">
+          <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:8px">КОММЕНТАРИЙ</div>
+          <p style="color:var(--gray-200);font-style:italic">{{ o.comment }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Состав заказа -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">СОСТАВ ЗАКАЗА</div>
+        <span style="font-family:var(--font-m);font-size:10px;color:var(--gray-400)">{{ o.items.count() }} позиц.</span>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th style="width:40px"></th><th>Товар</th><th>Цена</th><th>Кол-во</th><th>Итого</th></tr>
+          </thead>
+          <tbody>
+            {% for item in o.items %}
+            <tr>
+              <td style="font-size:24px">{{ item.emoji }}</td>
+              <td>{{ item.name }}</td>
+              <td style="font-family:var(--font-m)">{{ '{:,}'.format(item.price).replace(',', ' ') }} ₽</td>
+              <td style="font-family:var(--font-m)">{{ item.qty }}</td>
+              <td style="font-family:var(--font-m);color:var(--accent)">{{ '{:,}'.format(item.price * item.qty).replace(',', ' ') }} ₽</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:16px 24px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.06)">
+        <span style="font-family:var(--font-m);font-size:10px;letter-spacing:2px;color:var(--gray-400)">ИТОГО</span>
+        <span style="font-family:var(--font-d);font-size:36px;color:var(--accent)">{{ '{:,}'.format(o.total).replace(',', ' ') }} ₽</span>
+      </div>
+    </div>
+
+    <!-- ═══ ДОКУМЕНТЫ ══════════════════════════════════════════════════════ -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">📄 ДОКУМЕНТЫ ЗАКАЗА</div>
+        <span style="font-family:var(--font-m);font-size:9px;color:var(--gray-400);letter-spacing:1px">ГЕНЕРАЦИЯ И ПЕЧАТЬ</span>
+      </div>
+      <div style="padding:24px">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+
+          <!-- Счёт -->
+          <a href="{{ url_for('admin.orders_doc_invoice', oid=o.id) }}" target="_blank"
+             class="doc-card" style="display:block;background:rgba(212,197,169,.06);
+             border:1px solid rgba(212,197,169,.25);padding:20px;text-decoration:none;
+             transition:all .25s;position:relative;overflow:hidden">
+            <div style="font-size:30px;margin-bottom:10px">🧾</div>
+            <div style="font-family:var(--font-m);font-size:10px;letter-spacing:2px;
+                 color:var(--accent);text-transform:uppercase;margin-bottom:6px">Счёт на оплату</div>
+            <div style="font-size:13px;color:var(--gray-400);line-height:1.6">
+              Реквизиты для безналичной оплаты
+            </div>
+            <div style="position:absolute;top:10px;right:12px;font-family:var(--font-m);
+                 font-size:9px;color:rgba(212,197,169,.4)">№{{ '%05d'|format(o.id) }}</div>
+            <div style="margin-top:14px;font-family:var(--font-m);font-size:9px;
+                 letter-spacing:1px;color:var(--accent);opacity:.7">↗ ОТКРЫТЬ</div>
+          </a>
+
+          <!-- Накладная -->
+          <a href="{{ url_for('admin.orders_doc_waybill', oid=o.id) }}" target="_blank"
+             class="doc-card" style="display:block;background:rgba(255,255,255,.03);
+             border:1px solid rgba(255,255,255,.1);padding:20px;text-decoration:none;
+             transition:all .25s;position:relative;overflow:hidden">
+            <div style="font-size:30px;margin-bottom:10px">📋</div>
+            <div style="font-family:var(--font-m);font-size:10px;letter-spacing:2px;
+                 color:var(--white);text-transform:uppercase;margin-bottom:6px">Товарная накладная</div>
+            <div style="font-size:13px;color:var(--gray-400);line-height:1.6">
+              ТОРГ-12, передача товара
+            </div>
+            <div style="position:absolute;top:10px;right:12px;font-family:var(--font-m);
+                 font-size:9px;color:rgba(255,255,255,.15)">Н-{{ '%05d'|format(o.id) }}</div>
+            <div style="margin-top:14px;font-family:var(--font-m);font-size:9px;
+                 letter-spacing:1px;color:var(--gray-400)">↗ ОТКРЫТЬ</div>
+          </a>
+        </div>
+
+        <!-- Доверенность -->
+        <div style="background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.07);padding:20px">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+            <span style="font-size:26px">🚚</span>
+            <div>
+              <div style="font-family:var(--font-m);font-size:10px;letter-spacing:2px;color:var(--white);text-transform:uppercase">Доверенность курьера</div>
+              <div style="font-size:13px;color:var(--gray-400);margin-top:4px">Д-{{ '%05d'|format(o.id) }} · Заполните данные курьера</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+            <div>
+              <label style="font-family:var(--font-m);font-size:9px;letter-spacing:1.5px;
+                     color:var(--gray-400);text-transform:uppercase;display:block;margin-bottom:6px">ФИО курьера</label>
+              <input type="text" id="courier_name" placeholder="Иванов Иван Иванович"
+                     style="width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+                            color:var(--white);padding:9px 12px;font-family:var(--font-m);font-size:12px;
+                            outline:none;transition:border .2s"
+                     onfocus="this.style.borderColor='rgba(212,197,169,.5)'"
+                     onblur="this.style.borderColor='rgba(255,255,255,.1)'">
+            </div>
+            <div>
+              <label style="font-family:var(--font-m);font-size:9px;letter-spacing:1.5px;
+                     color:var(--gray-400);text-transform:uppercase;display:block;margin-bottom:6px">Паспорт (серия номер)</label>
+              <input type="text" id="courier_passport" placeholder="1234 567890"
+                     style="width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+                            color:var(--white);padding:9px 12px;font-family:var(--font-m);font-size:12px;
+                            outline:none;transition:border .2s"
+                     onfocus="this.style.borderColor='rgba(212,197,169,.5)'"
+                     onblur="this.style.borderColor='rgba(255,255,255,.1)'">
+            </div>
+          </div>
+          <button onclick="openProxy()" class="btn-ghost btn-sm"
+                  style="display:inline-flex;align-items:center;gap:8px">
+            🖨 Открыть доверенность
+          </button>
+        </div>
+
+        <!-- Подсказка -->
+        <div style="margin-top:14px;padding:12px 16px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04)">
+          <div style="font-family:var(--font-m);font-size:9px;letter-spacing:1.5px;color:var(--gray-400);text-transform:uppercase;margin-bottom:6px">ℹ Подсказка</div>
+          <p style="font-size:13px;color:var(--gray-400);line-height:1.7">
+            Документы открываются в новой вкладке. Нажмите кнопку
+            <strong style="color:var(--white)">🖨 Печать</strong> в углу документа
+            или <strong style="color:var(--white)">Ctrl+P</strong> для печати / сохранения в PDF.
+          </p>
+        </div>
+      </div>
+    </div>
+    <!-- /документы -->
+
+  </div>
+  <!-- /левая колонка -->
+
+  <!-- ═══ ПРАВАЯ КОЛОНКА ═══════════════════════════════════════════════════ -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <!-- Статус -->
+    <div class="admin-card">
+      <div class="admin-card-header"><div class="admin-card-title">СТАТУС</div></div>
+      <form method="POST" action="{{ url_for('admin.orders_status', oid=o.id) }}" id="status-form" style="padding:20px">
+        <div class="form-group">
+          <select name="status" id="status-select" style="width:100%">
+            {% for s in statuses %}<option {{ 'selected' if o.status == s }}>{{ s }}</option>{% endfor %}
+          </select>
+        </div>
+        <input type="hidden" name="confirm_password" id="confirm-password-input" value="">
+        <button type="button" onclick="handleStatusSubmit()" class="btn-primary btn-sm btn-full">ПРИМЕНИТЬ</button>
+      </form>
+
+      <!-- Модальное окно — подтверждение -->
+      <div id="modal-confirm" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);
+           z-index:1000;align-items:center;justify-content:center">
+        <div style="background:#1a1a18;border:1px solid rgba(212,197,169,.2);padding:36px;
+             max-width:400px;width:90%;position:relative">
+          <div style="font-family:var(--font-d);font-size:32px;margin-bottom:8px">ПОДТВЕРЖДЕНИЕ</div>
+          <p style="font-size:14px;color:var(--gray-400);margin-bottom:24px;font-style:italic">
+            Вы переводите заказ <strong style="color:var(--white)">#{{ o.id }}</strong> в статус
+            <strong id="confirm-status-label" style="color:var(--accent)"></strong>.<br>
+            Это действие нельзя отменить.
+          </p>
+          <div style="display:flex;gap:12px">
+            <button onclick="closeConfirm()" class="btn-ghost btn-sm" style="flex:1">ОТМЕНА</button>
+            <button onclick="showPasswordModal()" class="btn-primary btn-sm" style="flex:1">ПОДТВЕРДИТЬ →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Модальное окно — пароль -->
+      <div id="modal-password" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);
+           z-index:1001;align-items:center;justify-content:center">
+        <div style="background:#1a1a18;border:1px solid rgba(212,197,169,.2);padding:36px;
+             max-width:400px;width:90%;position:relative">
+          <div style="font-family:var(--font-d);font-size:32px;margin-bottom:8px">ВВЕДИТЕ ПАРОЛЬ</div>
+          <p style="font-size:14px;color:var(--gray-400);margin-bottom:20px;font-style:italic">
+            Введите свой пароль для подтверждения действия.
+          </p>
+          <div class="form-group" style="margin-bottom:20px">
+            <label>Пароль</label>
+            <input type="password" id="admin-password" placeholder="••••••••"
+                   style="width:100%" onkeydown="if(event.key==='Enter')submitWithPassword()">
+          </div>
+          <div id="password-error" style="display:none;color:var(--red);font-family:var(--font-m);
+               font-size:11px;margin-bottom:12px;padding:8px;background:rgba(192,57,43,.1)"></div>
+          <div style="display:flex;gap:12px">
+            <button onclick="closePassword()" class="btn-ghost btn-sm" style="flex:1">ОТМЕНА</button>
+            <button onclick="submitWithPassword()" id="pwd-submit-btn" class="btn-primary btn-sm" style="flex:1">
+              ПОДТВЕРДИТЬ ДЕЙСТВИЕ
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Email уведомление -->
+    <div class="admin-card">
+      <div class="admin-card-header"><div class="admin-card-title">✉ УВЕДОМЛЕНИЕ</div></div>
+      <div style="padding:20px">
+        {% if o.customer and o.customer.email %}
+        <div style="font-size:13px;color:var(--gray-400);margin-bottom:12px;line-height:1.7">
+          Письмо отправляется автоматически при смене статуса. Можно отправить вручную:
+        </div>
+        <div style="font-family:var(--font-m);font-size:11px;color:var(--accent);letter-spacing:.5px;
+             margin-bottom:14px;background:rgba(212,197,169,.06);padding:9px 12px;
+             border:1px solid rgba(212,197,169,.15);word-break:break-all">
+          {{ o.customer.email }}
+        </div>
+        <form method="POST" action="{{ url_for('admin.orders_send_email', oid=o.id) }}">
+          <button type="submit" class="btn-ghost btn-sm btn-full">
+            ✉ Отправить статус «{{ o.status }}»
+          </button>
+        </form>
+        {% else %}
+        <div style="font-size:13px;color:var(--gray-400)">Email покупателя не привязан к аккаунту.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Покупатель -->
+    {% if o.customer %}
+    <div class="admin-card">
+      <div class="admin-card-header"><div class="admin-card-title">ПОКУПАТЕЛЬ</div></div>
+      <div style="padding:20px">
+        <div style="font-size:16px;margin-bottom:6px">{{ o.customer.name }}</div>
+        <div style="font-family:var(--font-m);font-size:11px;color:var(--gray-400);margin-bottom:3px">{{ o.customer.email }}</div>
+        <div style="font-family:var(--font-m);font-size:11px;color:var(--gray-400);margin-bottom:16px">{{ o.customer.phone or '—' }}</div>
+        <a href="{{ url_for('admin.users') }}"
+           class="btn-ghost btn-sm btn-full" style="text-align:center;display:block">
+          Профиль пользователя →
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Удалить -->
+    {% if current_user.is_admin %}
+    <div class="admin-card" style="padding:20px">
+      <form method="POST" action="{{ url_for('admin.orders_delete', oid=o.id) }}"
+            data-confirm="Удалить заказ #{{ o.id }}? Это действие необратимо.">
+        <button type="submit" class="btn-ghost btn-sm btn-full"
+                style="color:var(--red);border-color:var(--red)">✕ УДАЛИТЬ ЗАКАЗ</button>
+      </form>
+    </div>
+    {% endif %}
+
+  </div>
+  <!-- /правая колонка -->
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const REQUIRES_CONFIRM = ['Отправлен', 'Отменён'];
+function handleStatusSubmit() {
+  const sel = document.getElementById('status-select');
+  const newStatus = sel.value;
+  if (REQUIRES_CONFIRM.includes(newStatus)) {
+    document.getElementById('confirm-status-label').textContent = '«' + newStatus + '»';
+    document.getElementById('modal-confirm').style.display = 'flex';
+  } else {
+    document.getElementById('status-form').submit();
+  }
+}
+function closeConfirm() { document.getElementById('modal-confirm').style.display = 'none'; }
+function showPasswordModal() {
+  document.getElementById('modal-confirm').style.display = 'none';
+  document.getElementById('modal-password').style.display = 'flex';
+  setTimeout(() => document.getElementById('admin-password').focus(), 100);
+}
+function closePassword() {
+  document.getElementById('modal-password').style.display = 'none';
+  document.getElementById('admin-password').value = '';
+  document.getElementById('password-error').style.display = 'none';
+}
+async function submitWithPassword() {
+  const pwd = document.getElementById('admin-password').value;
+  if (!pwd) { showPwdError('Введите пароль'); return; }
+  const btn = document.getElementById('pwd-submit-btn');
+  btn.disabled = true; btn.textContent = 'ПРОВЕРКА...';
+  try {
+    const fd = new FormData(); fd.append('password', pwd);
+    const r = await fetch('/admin/verify-password', {
+      method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: fd
+    });
+    const data = await r.json();
+    if (data.ok) {
+      document.getElementById('confirm-password-input').value = pwd;
+      document.getElementById('status-form').submit();
+    } else {
+      showPwdError('Неверный пароль');
+      btn.disabled = false; btn.textContent = 'ПОДТВЕРДИТЬ ДЕЙСТВИЕ';
+    }
+  } catch(e) {
+    showPwdError('Ошибка соединения');
+    btn.disabled = false; btn.textContent = 'ПОДТВЕРДИТЬ ДЕЙСТВИЕ';
+  }
+}
+function showPwdError(msg) {
+  const el = document.getElementById('password-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+function openProxy() {
+  const name     = document.getElementById('courier_name').value.trim();
+  const passport = document.getElementById('courier_passport').value.trim();
+  const base     = "{{ url_for('admin.orders_doc_proxy', oid=o.id) }}";
+  window.open(base + '?courier_name=' + encodeURIComponent(name) + '&courier_passport=' + encodeURIComponent(passport), '_blank');
+}
+</script>
+{% endblock %}

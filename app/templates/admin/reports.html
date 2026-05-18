@@ -1,0 +1,85 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Отчёты{% endblock %}
+{% block page_title %}ОТЧЁТЫ{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start">
+
+  <!-- Форма создания отчёта -->
+  <div class="admin-card">
+    <div class="admin-card-header"><div class="admin-card-title">СОЗДАТЬ ОТЧЁТ</div></div>
+    <div style="padding:24px">
+      <form method="POST" action="{{ url_for('admin.reports_generate') }}" target="_blank">
+        <div class="form-group">
+          <label>Тип отчёта</label>
+          <select name="type" style="width:100%">
+            <option value="sales">📊 Отчёт по продажам</option>
+            <option value="finance">💰 Финансовый отчёт</option>
+            <option value="orders">🛒 Отчёт по заказам</option>
+            <option value="products">📦 Отчёт по товарам</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Период</label>
+          <select name="period" style="width:100%">
+            <option value="week">За неделю</option>
+            <option value="month" selected>За месяц</option>
+            <option value="quarter">За квартал</option>
+            <option value="year">За год</option>
+          </select>
+        </div>
+        <div style="background:rgba(212,197,169,.05);border:1px solid rgba(212,197,169,.1);
+             padding:12px 14px;margin:16px 0;font-family:var(--font-m);font-size:10px;
+             color:var(--gray-400);line-height:1.8">
+          Отчёт откроется в новой вкладке.<br>
+          В режиме разработки — <strong style="color:var(--white)">PDF</strong>.<br>
+          В exe — <strong style="color:var(--white)">HTML</strong> (печать Ctrl+P).
+        </div>
+        <button type="submit" class="btn-primary btn-full">СФОРМИРОВАТЬ →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- История отчётов -->
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <div class="admin-card-title">ИСТОРИЯ ОТЧЁТОВ</div>
+      <span style="font-family:var(--font-m);font-size:10px;color:var(--gray-400)">{{ items|length }} отчётов</span>
+    </div>
+    {% if items %}
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr><th>#</th><th>Название</th><th>Тип</th><th>Период</th><th>Автор</th><th>Создан</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% set type_icons = {'sales':'📊','finance':'💰','orders':'🛒','products':'📦'} %}
+          {% for r in items %}
+          <tr>
+            <td style="font-family:var(--font-m);color:var(--gray-400)">#{{ r.id }}</td>
+            <td style="font-size:13px">{{ r.title }}</td>
+            <td style="font-size:20px;text-align:center">{{ type_icons.get(r.type,'📄') }}</td>
+            <td style="font-family:var(--font-m);font-size:10px;color:var(--gray-400)">
+              {% if r.period_from %}
+              {{ r.period_from.strftime('%d.%m.%Y') }}<br>{{ r.period_to.strftime('%d.%m.%Y') }}
+              {% else %}—{% endif %}
+            </td>
+            <td style="font-size:13px">{{ r.author.name if r.author else '—' }}</td>
+            <td style="font-family:var(--font-m);font-size:10px;color:var(--gray-400)">
+              {{ r.created_at.strftime('%d.%m.%Y %H:%M') }}
+            </td>
+            <td>
+              <a href="{{ url_for('admin.report_download', rid=r.id) }}" target="_blank"
+                 class="action-btn">↓ Скачать</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="admin-empty">ОТЧЁТЫ ЕЩЁ НЕ СОЗДАВАЛИСЬ</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

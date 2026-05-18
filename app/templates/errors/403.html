@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}403 — Доступ запрещён{% endblock %}
+{% block content %}
+<div class="error-page">
+  <div class="error-code">403</div>
+  <div class="error-title">ДОСТУП ЗАПРЕЩЁН</div>
+  <p class="error-text">У вас нет прав для просмотра этой страницы.</p>
+  <a href="{{ url_for('main.index') }}" class="btn-primary">НА ГЛАВНУЮ</a>
+</div>
+{% endblock %}

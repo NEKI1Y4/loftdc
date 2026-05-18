@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% block title %}Заказ #{{ order.id }}{% endblock %}
+{% block content %}
+{% set color_map = {'Новый':'blue','В обработке':'yellow','Отправлен':'yellow','Доставлен':'green','Отменён':'red'} %}
+<div style="max-width:760px;margin:0 auto;padding:40px 20px">
+
+  <!-- Заголовок -->
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:32px">
+    <div>
+      <div style="font-family:var(--font-m);font-size:10px;letter-spacing:3px;color:var(--gray-400);margin-bottom:8px">
+        <a href="{{ url_for('auth.profile') }}" style="color:var(--gray-400)">← МОИ ЗАКАЗЫ</a>
+      </div>
+      <h1 style="font-family:var(--font-d);font-size:56px;line-height:1;margin-bottom:6px">
+        ЗАКАЗ <span style="color:var(--accent)">#{{ order.id }}</span>
+      </h1>
+      <div style="font-family:var(--font-m);font-size:10px;color:var(--gray-400);letter-spacing:1px">
+        {{ order.created_at.strftime('%d.%m.%Y %H:%M') }}
+      </div>
+    </div>
+    <span class="badge-status badge-{{ color_map.get(order.status,'blue') }}" style="font-size:13px;padding:8px 20px">
+      {{ order.status }}
+    </span>
+  </div>
+
+  <!-- Трекер статуса -->
+  {% set statuses = ['Новый','В обработке','Отправлен','Доставлен'] %}
+  {% if order.status != 'Отменён' %}
+  <div style="margin-bottom:32px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);padding:24px">
+    <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:16px">ОТСЛЕЖИВАНИЕ</div>
+    <div style="display:flex;align-items:center;gap:0">
+      {% for s in statuses %}
+        {% set is_done = statuses.index(s) <= statuses.index(order.status) if order.status in statuses else false %}
+        {% set is_current = s == order.status %}
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;position:relative">
+          {% if not loop.first %}
+          <div style="position:absolute;top:14px;right:50%;width:100%;height:2px;
+               background:{{ 'var(--accent)' if is_done else 'rgba(255,255,255,.08)' }};
+               z-index:0"></div>
+          {% endif %}
+          <div style="width:28px;height:28px;border-radius:50%;z-index:1;
+               background:{{ 'var(--accent)' if is_done else 'rgba(255,255,255,.08)' }};
+               border:2px solid {{ 'var(--accent)' if is_done else 'rgba(255,255,255,.15)' }};
+               display:flex;align-items:center;justify-content:center;
+               font-size:12px;color:{{ '#000' if is_done else 'var(--gray-400)' }}">
+            {{ '✓' if is_done and not is_current else ('●' if is_current else '') }}
+          </div>
+          <div style="font-family:var(--font-m);font-size:9px;letter-spacing:1px;margin-top:8px;
+               text-align:center;color:{{ 'var(--white)' if is_current else ('var(--accent)' if is_done else 'var(--gray-600)') }}">
+            {{ s|upper }}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div style="margin-bottom:32px;background:rgba(192,57,43,.08);border:1px solid rgba(192,57,43,.2);padding:20px">
+    <div style="color:#e74c3c;font-family:var(--font-m);font-size:11px;letter-spacing:2px">✕ ЗАКАЗ ОТМЕНЁН</div>
+  </div>
+  {% endif %}
+
+  <!-- Кнопка подтверждения доставки -->
+  {% if order.status == 'Отправлен' %}
+  <div style="background:rgba(212,197,169,.06);border:1px solid rgba(212,197,169,.2);padding:20px;margin-bottom:24px">
+    <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:8px">ПОЛУЧИЛИ ЗАКАЗ?</div>
+    <p style="font-size:15px;color:var(--gray-400);margin-bottom:14px;font-style:italic">
+      Нажмите кнопку ниже — на вашу почту придёт код подтверждения.
+    </p>
+    <button onclick="requestDeliveryCode()" id="confirm-delivery-btn" class="btn-primary btn-sm">
+      ✓ ПОДТВЕРДИТЬ ПОЛУЧЕНИЕ
+    </button>
+  </div>
+  {% endif %}
+
+  {% if order.status == 'Доставлен' %}
+  <div style="background:rgba(39,174,96,.08);border:1px solid rgba(39,174,96,.2);padding:20px;margin-bottom:24px;display:flex;align-items:center;gap:14px">
+    <span style="font-size:28px">✅</span>
+    <div>
+      <div style="font-family:var(--font-m);font-size:11px;letter-spacing:2px;color:#27ae60">ЗАКАЗ ПОЛУЧЕН</div>
+      <div style="font-size:13px;color:var(--gray-400);margin-top:4px">Спасибо за покупку в LOFT DC!</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Детали -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px">
+    <div style="background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);padding:20px">
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:12px">ПОЛУЧАТЕЛЬ</div>
+      <div style="font-size:15px;margin-bottom:4px">{{ order.user_name }}</div>
+      <div style="font-family:var(--font-m);font-size:12px;color:var(--gray-400)">{{ order.phone }}</div>
+    </div>
+    <div style="background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);padding:20px">
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:12px">ДОСТАВКА</div>
+      <div style="font-size:15px;margin-bottom:4px">{{ order.delivery }}</div>
+      <div style="font-family:var(--font-m);font-size:12px;color:var(--gray-400)">{{ order.address }}</div>
+    </div>
+    <div style="background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);padding:20px">
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:12px">ОПЛАТА</div>
+      <div style="font-size:15px;margin-bottom:4px">{{ order.payment }}</div>
+      {% if order.is_paid %}
+      <div style="font-family:var(--font-m);font-size:11px;color:#27ae60">✓ Оплачено {{ order.paid_at.strftime('%d.%m.%Y %H:%M') }}</div>
+      {% elif order.is_online_payment %}
+      <div style="font-family:var(--font-m);font-size:11px;color:#e67e22">⏳ Ожидает оплаты</div>
+      {% endif %}
+    </div>
+    <div style="background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);padding:20px">
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:12px">СУММА</div>
+      <div style="font-family:var(--font-d);font-size:32px">{{ '{:,}'.format(order.total).replace(',', ' ') }} ₽</div>
+      {% if order.discount %}<div style="font-family:var(--font-m);font-size:11px;color:var(--gray-400)">Скидка {{ order.discount }}% применена</div>{% endif %}
+    </div>
+  </div>
+
+  <!-- Товары -->
+  <div style="border:1px solid rgba(255,255,255,.06);margin-bottom:24px">
+    <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent)">СОСТАВ ЗАКАЗА</div>
+    </div>
+    {% for item in order.items %}
+    <div style="display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.04)">
+      <span style="font-size:22px">{{ item.emoji }}</span>
+      <span style="flex:1;font-size:15px">{{ item.name }}</span>
+      <span style="font-family:var(--font-m);font-size:11px;color:var(--gray-400)">{{ item.qty }} шт.</span>
+      <span style="font-family:var(--font-m);font-size:13px;color:var(--accent)">{{ '{:,}'.format(item.price*item.qty).replace(',', ' ') }} ₽</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Действия -->
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    {% if order.is_online_payment and not order.is_paid and order.status == 'Новый' %}
+    <a href="{{ url_for('orders.payment', oid=order.id) }}" class="btn-primary btn-sm">💳 ОПЛАТИТЬ →</a>
+    {% endif %}
+
+    {% if order.is_paid and order.is_online_payment %}
+    <a href="{{ url_for('orders.download_receipt', oid=order.id) }}" class="btn-ghost btn-sm">⬇ СКАЧАТЬ ЧЕК</a>
+    {% endif %}
+
+    {% if order.status not in ('Доставлен', 'Отменён') %}
+    <a href="{{ url_for('orders.refund_request', oid=order.id) }}"
+       class="btn-ghost btn-sm" style="color:var(--gray-400);border-color:var(--gray-600)">↩ ОФОРМИТЬ ВОЗВРАТ</a>
+    <a href="{{ url_for('orders.cancel_order', oid=order.id) }}"
+       onclick="return confirm('Отменить заказ #{{ order.id }}?')"
+       class="btn-ghost btn-sm" style="color:#e74c3c;border-color:#e74c3c">✕ ОТМЕНИТЬ</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Модальное окно кода подтверждения -->
+<div id="delivery-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);
+     z-index:1000;align-items:center;justify-content:center">
+  <div style="background:#1a1a18;border:1px solid rgba(212,197,169,.2);padding:40px;max-width:420px;width:90%;position:relative">
+    <button onclick="closeDeliveryModal()" style="position:absolute;top:16px;right:16px;
+            background:none;border:none;color:var(--gray-400);font-size:20px;cursor:pointer">✕</button>
+    <div style="font-family:var(--font-m);font-size:9px;letter-spacing:3px;color:var(--accent);margin-bottom:12px">ПОДТВЕРЖДЕНИЕ</div>
+    <div style="font-family:var(--font-d);font-size:36px;margin-bottom:8px">КОД ДОСТАВКИ</div>
+    <p style="font-size:14px;color:var(--gray-400);margin-bottom:24px;font-style:italic">
+      Введите 6-значный код, отправленный на вашу почту. Код действителен 15 минут.
+    </p>
+    <div class="form-group" style="margin-bottom:20px">
+      <label>Код подтверждения</label>
+      <input type="text" id="delivery-code-input" placeholder="000000" maxlength="6"
+             style="font-family:var(--font-m);font-size:24px;letter-spacing:8px;text-align:center"
+             oninput="this.value=this.value.replace(/\D/g,'')">
+    </div>
+    <div id="delivery-error" style="display:none;color:#e74c3c;font-family:var(--font-m);font-size:11px;
+         letter-spacing:1px;margin-bottom:14px;padding:10px;background:rgba(192,57,43,.1)"></div>
+    <button onclick="submitDeliveryCode()" id="submit-code-btn" class="btn-primary btn-full">ПОДТВЕРДИТЬ</button>
+    <div style="text-align:center;margin-top:14px">
+      <button id="resend-btn" onclick="requestDeliveryCode(true)" disabled
+              style="background:none;border:none;font-family:var(--font-m);font-size:10px;
+                     color:var(--gray-400);cursor:pointer;letter-spacing:1px">
+        ОТПРАВИТЬ КОД ПОВТОРНО
+      </button>
+      <div id="resend-timer" style="font-family:var(--font-m);font-size:10px;color:var(--gray-600);margin-top:4px"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ORDER_ID = {{ order.id }};
+let resendTimer = null;
+let resendCountdown = 0;
+
+function openDeliveryModal() {
+  document.getElementById('delivery-modal').style.display = 'flex';
+  document.getElementById('delivery-code-input').focus();
+  startResendTimer(60);
+}
+function closeDeliveryModal() {
+  document.getElementById('delivery-modal').style.display = 'none';
+  clearInterval(resendTimer);
+}
+
+function startResendTimer(seconds) {
+  resendCountdown = seconds;
+  const btn = document.getElementById('resend-btn');
+  const timer = document.getElementById('resend-timer');
+  btn.disabled = true;
+  const tick = () => {
+    if(resendCountdown <= 0) {
+      btn.disabled = false;
+      timer.textContent = '';
+      return;
+    }
+    timer.textContent = `Повторная отправка через ${resendCountdown} сек.`;
+    resendCountdown--;
+    resendTimer = setTimeout(tick, 1000);
+  };
+  tick();
+}
+
+async function requestDeliveryCode(isResend = false) {
+  const btn = document.getElementById('confirm-delivery-btn');
+  if(btn) { btn.disabled = true; btn.textContent = 'ОТПРАВКА...'; }
+  try {
+    const r = await fetch(`/orders/${ORDER_ID}/request-delivery-code`, {method:'POST',
+      headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'}});
+    const data = await r.json();
+    if(data.ok) {
+      openDeliveryModal();
+    } else {
+      alert(data.error || 'Ошибка отправки кода. Попробуйте позже.');
+      if(btn) { btn.disabled = false; btn.textContent = '✓ ПОДТВЕРДИТЬ ПОЛУЧЕНИЕ'; }
+    }
+  } catch(e) {
+    alert('Ошибка соединения');
+    if(btn) { btn.disabled = false; btn.textContent = '✓ ПОДТВЕРДИТЬ ПОЛУЧЕНИЕ'; }
+  }
+}
+
+async function submitDeliveryCode() {
+  const code = document.getElementById('delivery-code-input').value.trim();
+  const errEl = document.getElementById('delivery-error');
+  const btn = document.getElementById('submit-code-btn');
+  if(code.length !== 6) { showError('Введите 6-значный код'); return; }
+  btn.disabled = true; btn.textContent = 'ПРОВЕРКА...';
+  try {
+    const r = await fetch(`/orders/${ORDER_ID}/confirm-delivery`, {
+      method:'POST', headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+      body: JSON.stringify({code})
+    });
+    const data = await r.json();
+    if(data.ok) {
+      closeDeliveryModal();
+      window.location.reload();
+    } else {
+      showError(data.error || 'Неверный код');
+      btn.disabled = false; btn.textContent = 'ПОДТВЕРДИТЬ';
+    }
+  } catch(e) {
+    showError('Ошибка соединения');
+    btn.disabled = false; btn.textContent = 'ПОДТВЕРДИТЬ';
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('delivery-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// Enter для ввода кода
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('delivery-code-input')?.addEventListener('keydown', e => {
+    if(e.key === 'Enter') submitDeliveryCode();
+  });
+});
+</script>
+{% endblock %}

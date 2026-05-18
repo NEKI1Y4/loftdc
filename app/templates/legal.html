@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div style="max-width:860px;margin:0 auto;padding:120px 48px 80px">
+
+  <!-- Навигация между документами -->
+  <div style="display:flex;gap:8px;margin-bottom:48px;flex-wrap:wrap">
+    <a href="{{ url_for('main.legal', doc='terms') }}"
+       style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;text-transform:uppercase;
+              padding:8px 20px;border:1px solid {{ 'rgba(212,197,169,.5)' if doc=='terms' else 'rgba(255,255,255,.1)' }};
+              color:{{ 'var(--accent)' if doc=='terms' else 'var(--gray-400)' }};text-decoration:none">
+      Пользовательское соглашение
+    </a>
+    <a href="{{ url_for('main.legal', doc='privacy') }}"
+       style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;text-transform:uppercase;
+              padding:8px 20px;border:1px solid {{ 'rgba(212,197,169,.5)' if doc=='privacy' else 'rgba(255,255,255,.1)' }};
+              color:{{ 'var(--accent)' if doc=='privacy' else 'var(--gray-400)' }};text-decoration:none">
+      Политика конфиденциальности
+    </a>
+  </div>
+
+  <h1 style="font-family:var(--font-d);font-size:60px;line-height:1;margin-bottom:8px">{{ title|upper }}</h1>
+  <div style="font-family:var(--font-m);font-size:10px;color:var(--gray-400);letter-spacing:1px;margin-bottom:48px">
+    Редакция от {{ date }} · LOFT DC
+  </div>
+
+  <div class="legal-body">
+    {{ body|safe }}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.legal-body { color: var(--gray-200); line-height: 1.85; font-size: 16px; }
+.legal-body h2 {
+  font-family: var(--font-d); font-size: 32px; letter-spacing: 2px;
+  color: var(--white); margin: 48px 0 16px; padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,.06);
+}
+.legal-body h3 {
+  font-family: var(--font-m); font-size: 11px; letter-spacing: 2px;
+  color: var(--accent); text-transform: uppercase; margin: 28px 0 10px;
+}
+.legal-body p { margin-bottom: 16px; }
+.legal-body ul, .legal-body ol { padding-left: 24px; margin-bottom: 16px; }
+.legal-body li { margin-bottom: 8px; }
+.legal-body strong { color: var(--white); font-weight: 600; }
+.legal-body .notice {
+  background: rgba(212,197,169,.06); border-left: 3px solid var(--accent);
+  padding: 16px 20px; margin: 24px 0; font-style: italic; color: var(--gray-400);
+}
+.legal-body .section-num {
+  font-family: var(--font-m); font-size: 9px; letter-spacing: 2px;
+  color: var(--gray-600); display: block; margin-bottom: 4px;
+}
+@media (max-width: 768px) {
+  .legal-body { font-size: 15px; }
+  .legal-body h2 { font-size: 24px; }
+}
+</style>
+{% endblock %}

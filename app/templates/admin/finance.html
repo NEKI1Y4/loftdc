@@ -1,0 +1,125 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Финансы{% endblock %}
+{% block page_title %}ФИНАНСЫ{% endblock %}
+{% block topbar_actions %}
+  {% if current_user.is_admin %}
+  <button onclick="document.getElementById('add-tx-modal').style.display='flex'" class="btn-primary btn-sm">+ Транзакция</button>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+
+<!-- Фильтр периода -->
+<div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+  {% for p,label in [('day','День'),('week','Неделя'),('month','Месяц'),('quarter','Квартал'),('year','Год')] %}
+  <a href="{{ url_for('admin.finance', period=p) }}"
+     style="font-family:var(--font-m);font-size:9px;letter-spacing:1px;padding:7px 16px;
+            border:1px solid {{ 'rgba(212,197,169,.4)' if period==p else 'rgba(255,255,255,.1)' }};
+            color:{{ 'var(--accent)' if period==p else 'var(--gray-400)' }};text-decoration:none;
+            text-transform:uppercase">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<!-- KPI -->
+<div class="stats-grid" style="margin-bottom:20px">
+  <div class="stat-card" style="background:rgba(39,174,96,.08);border:1px solid rgba(39,174,96,.2)">
+    <span class="num" style="color:#27ae60">{{ '{:,}'.format(income).replace(',', ' ') }}</span>
+    <div class="lbl">Приход ₽</div>
+  </div>
+  <div class="stat-card" style="background:rgba(192,57,43,.08);border:1px solid rgba(192,57,43,.2)">
+    <span class="num" style="color:var(--red)">{{ '{:,}'.format(refunds).replace(',', ' ') }}</span>
+    <div class="lbl">Возвраты ₽</div>
+  </div>
+  <div class="stat-card" style="background:rgba(243,156,18,.08);border:1px solid rgba(243,156,18,.2)">
+    <span class="num" style="color:#f39c12">{{ '{:,}'.format(expense).replace(',', ' ') }}</span>
+    <div class="lbl">Расходы ₽</div>
+  </div>
+  <div class="stat-card accent-card">
+    <span class="num" style="color:{{ '#27ae60' if net >= 0 else 'var(--red)' }}">
+      {{ '{:,}'.format(net).replace(',', ' ') }}
+    </span>
+    <div class="lbl">Чистая выручка ₽</div>
+  </div>
+  <div class="stat-card">
+    <span class="num">{{ txs|length }}</span>
+    <div class="lbl">Транзакций</div>
+  </div>
+</div>
+
+<!-- Таблица транзакций -->
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div class="admin-card-title">ТРАНЗАКЦИИ</div>
+    <span style="font-family:var(--font-m);font-size:10px;color:var(--gray-400)">{{ txs|length }} записей</span>
+  </div>
+  {% if txs %}
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr><th>Дата</th><th>Тип</th><th>Описание</th><th>Заказ</th><th>Клиент</th><th style="text-align:right">Сумма</th></tr>
+      </thead>
+      <tbody>
+        {% for t in txs %}
+        {% set colors = {'income':'green','refund':'red','expense':'yellow'} %}
+        <tr>
+          <td style="font-family:var(--font-m);font-size:11px;color:var(--gray-400)">
+            {{ t.created_at.strftime('%d.%m.%Y %H:%M') }}
+          </td>
+          <td><span class="badge-status badge-{{ colors.get(t.type,'blue') }}">{{ t.type_label }}</span></td>
+          <td style="font-size:13px">{{ t.description }}</td>
+          <td style="font-family:var(--font-m);font-size:11px">
+            {% if t.order_id %}
+            <a href="{{ url_for('admin.orders_detail', oid=t.order_id) }}" style="color:var(--accent)">
+              #{{ t.order_id }}
+            </a>
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-size:13px">{{ t.user.name if t.user else '—' }}</td>
+          <td style="text-align:right;font-family:var(--font-m);font-size:13px;
+              color:{{ '#27ae60' if t.type=='income' else ('var(--red)' if t.type=='refund' else '#f39c12') }};
+              font-weight:700">
+            {{ '+' if t.type=='income' else '−' }}{{ '{:,}'.format(t.amount).replace(',', ' ') }} ₽
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="admin-empty">НЕТ ТРАНЗАКЦИЙ ЗА ПЕРИОД</div>
+  {% endif %}
+</div>
+
+<!-- Модальное окно добавления транзакции -->
+{% if current_user.is_admin %}
+<div id="add-tx-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);
+     z-index:1000;align-items:center;justify-content:center">
+  <div style="background:#1a1a18;border:1px solid rgba(212,197,169,.2);padding:36px;
+       max-width:420px;width:90%;position:relative">
+    <button onclick="this.closest('#add-tx-modal').style.display='none'"
+            style="position:absolute;top:14px;right:14px;background:none;border:none;
+                   color:var(--gray-400);font-size:18px;cursor:pointer">✕</button>
+    <div style="font-family:var(--font-d);font-size:32px;margin-bottom:20px">ТРАНЗАКЦИЯ</div>
+    <form method="POST" action="{{ url_for('admin.finance_add') }}">
+      <div class="form-group">
+        <label>Тип</label>
+        <select name="type" style="width:100%">
+          <option value="income">Приход</option>
+          <option value="expense">Расход</option>
+          <option value="refund">Возврат</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Сумма (₽)</label>
+        <input type="number" name="amount" required placeholder="0" style="width:100%">
+      </div>
+      <div class="form-group">
+        <label>Описание</label>
+        <input type="text" name="description" required placeholder="Описание транзакции" style="width:100%">
+      </div>
+      <button type="submit" class="btn-primary btn-full" style="margin-top:8px">ДОБАВИТЬ →</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Возврат заказа #{{ order.id }}{% endblock %}
+{% block content %}
+<div style="max-width:600px;margin:0 auto;padding:40px 20px">
+  <div style="font-family:var(--font-m);font-size:10px;letter-spacing:3px;color:var(--gray-400);margin-bottom:12px">
+    <a href="{{ url_for('orders.order_detail', oid=order.id) }}" style="color:var(--gray-400)">← ЗАКАЗ #{{ order.id }}</a>
+  </div>
+  <h1 style="font-family:var(--font-d);font-size:56px;line-height:1;margin-bottom:8px">ВОЗВРАТ</h1>
+  <div style="font-family:var(--font-m);font-size:10px;color:var(--gray-400);letter-spacing:1px;margin-bottom:32px">
+    ЗАКАЗ #{{ order.id }} · {{ '{:,}'.format(order.total).replace(',', ' ') }} ₽
+  </div>
+
+  <!-- Состав заказа -->
+  <div style="border:1px solid rgba(255,255,255,.07);margin-bottom:28px">
+    <div style="padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent)">ТОВАРЫ В ЗАКАЗЕ</div>
+    </div>
+    {% for item in order.items %}
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.04)">
+      <span style="font-size:20px">{{ item.emoji }}</span>
+      <span style="flex:1;font-size:14px">{{ item.name }}</span>
+      <span style="font-family:var(--font-m);font-size:11px;color:var(--gray-400)">{{ item.qty }} шт.</span>
+      <span style="font-family:var(--font-m);font-size:12px;color:var(--accent)">{{ '{:,}'.format(item.price*item.qty).replace(',', ' ') }} ₽</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <form method="POST">
+    <div class="form-group" style="margin-bottom:20px">
+      <label style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;display:block;margin-bottom:10px">
+        Причина возврата *
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        {% for reason in ['Товар не подошёл', 'Получил не то', 'Ненадлежащее качество', 'Повреждён при доставке', 'Передумал', 'Другое'] %}
+        <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;
+               border:1px solid rgba(255,255,255,.08);cursor:pointer;
+               font-size:14px;color:var(--gray-200);transition:border .2s"
+               onmouseover="this.style.borderColor='rgba(212,197,169,.3)'"
+               onmouseout="this.style.borderColor='rgba(255,255,255,.08)'">
+          <input type="radio" name="reason_preset" value="{{ reason }}"
+                 onchange="document.getElementById('reason_text').value=this.value"
+                 style="accent-color:var(--accent)">
+          {{ reason }}
+        </label>
+        {% endfor %}
+      </div>
+      <textarea name="reason" id="reason_text" rows="4" required
+                placeholder="Опишите подробнее причину возврата..."
+                style="resize:vertical;width:100%"></textarea>
+    </div>
+
+    <div style="background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);padding:16px 20px;margin-bottom:24px">
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:1.5px;color:var(--gray-400);text-transform:uppercase;margin-bottom:8px">ℹ Условия возврата</div>
+      <p style="font-size:13px;color:var(--gray-400);line-height:1.8;font-style:italic">
+        Возврат товара принимается в течение 14 дней с момента получения.
+        Товар должен сохранять товарный вид и заводскую упаковку.
+        Деньги возвращаются в течение 10 рабочих дней после одобрения заявки.
+      </p>
+    </div>
+
+    <div style="display:flex;gap:12px">
+      <button type="submit" class="btn-primary btn-sm">ПОДАТЬ ЗАЯВКУ →</button>
+      <a href="{{ url_for('orders.order_detail', oid=order.id) }}" class="btn-ghost btn-sm">ОТМЕНА</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+// Синхронизация radio → textarea
+document.querySelectorAll('input[name="reason_preset"]').forEach(function(r) {
+  r.addEventListener('change', function() {
+    document.getElementById('reason_text').value = this.value;
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Пользователи{% endblock %}
+{% block page_title %}ПОЛЬЗОВАТЕЛИ{% endblock %}
+{% block content %}
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div class="admin-card-title">ВСЕ ПОЛЬЗОВАТЕЛИ ({{ items|length }})</div>
+    <form method="GET"><input type="text" name="q" class="search-box" placeholder="ПОИСК..." value="{{ q }}" id="usersSearch"></form>
+  </div>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead><tr><th>Имя</th><th>Email</th><th>Телефон</th><th>Роль</th><th>Статус</th><th>Заказов</th><th>Дата рег.</th><th>Действия</th></tr></thead>
+      <tbody id="usersTbody">
+        {% for u in items %}
+        <tr>
+          <td><strong>{{ u.name }}</strong></td>
+          <td style="font-family:var(--font-m);font-size:12px">{{ u.email }}</td>
+          <td style="font-family:var(--font-m);font-size:12px">{{ u.phone or '—' }}</td>
+          <td>
+            <span class="badge-status {{ 'badge-red' if u.role=='admin' else 'badge-yellow' if u.role=='manager' else 'badge-blue' }}">{{ u.role }}</span>
+          </td>
+          <td><span class="badge-status {{ 'badge-green' if u.is_active else 'badge-red' }}">{{ 'Активен' if u.is_active else 'Блок.' }}</span></td>
+          <td style="font-family:var(--font-m)">{{ u.orders.count() }}</td>
+          <td style="font-family:var(--font-m);font-size:11px;color:var(--gray-600)">{{ u.created_at.strftime('%d.%m.%Y') }}</td>
+          <td>
+            {% if u.id != current_user.id %}
+            <!-- Сменить роль -->
+            <form method="POST" action="{{ url_for('admin.users_role', uid=u.id) }}" style="display:inline">
+              <select name="role" onchange="this.form.submit()" style="background:var(--gray-800);border:1px solid rgba(255,255,255,.1);color:var(--gray-400);padding:4px 8px;font-family:var(--font-m);font-size:9px;outline:none;cursor:pointer">
+                <option value="user" {{ 'selected' if u.role=='user' }}>user</option>
+                <option value="manager" {{ 'selected' if u.role=='manager' }}>manager</option>
+                <option value="admin" {{ 'selected' if u.role=='admin' }}>admin</option>
+              </select>
+            </form>
+            <form method="POST" action="{{ url_for('admin.users_toggle', uid=u.id) }}" style="display:inline" data-confirm="{{ 'Заблокировать' if u.is_active else 'Активировать' }} пользователя {{ u.name }}?">
+              <button class="action-btn {{ 'del' if u.is_active else 'grn' }}">{{ '🔒' if u.is_active else '🔓' }}</button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.users_delete', uid=u.id) }}" style="display:inline" data-confirm="Удалить пользователя {{ u.name }}?">
+              <button class="action-btn del">🗑</button>
+            </form>
+            {% else %}
+            <span style="font-family:var(--font-m);font-size:9px;color:var(--gray-600)">ВЫ</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script>liveSearch('usersSearch','usersTbody');</script>{% endblock %}

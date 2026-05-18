@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Заказ оплачен{% endblock %}
+{% block content %}
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+  <div style="text-align:center;max-width:480px">
+    <div style="font-size:64px;margin-bottom:20px;animation:fadeUp .6s">✅</div>
+    <h1 style="font-family:var(--font-d);font-size:60px;line-height:1;margin-bottom:12px">ОПЛАЧЕНО!</h1>
+    <div style="font-family:var(--font-d);font-size:36px;color:var(--accent);margin-bottom:24px">ЗАКАЗ #{{ order.id }}</div>
+    <p style="font-size:16px;color:var(--gray-400);font-style:italic;margin-bottom:8px;line-height:1.7">
+      Оплата прошла успешно. Документы отправлены на вашу почту.
+    </p>
+    <p style="font-family:var(--font-m);font-size:11px;color:var(--gray-600);letter-spacing:1px;margin-bottom:32px">
+      {{ order.paid_at.strftime('%d.%m.%Y %H:%M') if order.paid_at }}
+    </p>
+    <div style="background:rgba(39,174,96,.06);border:1px solid rgba(39,174,96,.2);padding:16px 24px;margin-bottom:32px">
+      <div style="font-family:var(--font-m);font-size:10px;letter-spacing:2px;color:#27ae60;margin-bottom:4px">СУММА ОПЛАТЫ</div>
+      <div style="font-family:var(--font-d);font-size:40px">{{ '{:,}'.format(order.total).replace(',', ' ') }} ₽</div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <a href="{{ url_for('orders.order_detail', oid=order.id) }}" class="btn-primary btn-sm">ДЕТАЛИ ЗАКАЗА →</a>
+      <a href="{{ url_for('orders.download_receipt', oid=order.id) }}" class="btn-ghost btn-sm">⬇ СКАЧАТЬ ЧЕК</a>
+      <a href="{{ url_for('catalog.index') }}" class="btn-ghost btn-sm">ПРОДОЛЖИТЬ ПОКУПКИ</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

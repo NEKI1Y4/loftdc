@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% block title %}Каталог{% endblock %}
+{% block content %}
+<div class="catalog-page">
+  <div class="section-header">
+    <span class="section-num">→</span>
+    <h2 class="section-title">КАТАЛОГ</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="catalog-top">
+    <div class="catalog-filters">
+      <a href="{{ url_for('catalog.index') }}" class="filter-btn {{ 'active' if not current_cat }}">ВСЕ</a>
+      {% for c in cats %}
+      <a href="{{ url_for('catalog.index', cat=c.name, sort=sort) }}" class="filter-btn {{ 'active' if current_cat == c.name }}">{{ c.icon }} {{ c.name.upper() }}</a>
+      {% endfor %}
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <span class="catalog-count">{{ products|length }} товаров</span>
+      <form method="GET">
+        {% if current_cat %}<input type="hidden" name="cat" value="{{ current_cat }}">{% endif %}
+        <select name="sort" class="catalog-sort" onchange="this.form.submit()">
+          <option value="default" {{ 'selected' if sort=='default' }}>По умолчанию</option>
+          <option value="price_asc" {{ 'selected' if sort=='price_asc' }}>Цена ↑</option>
+          <option value="price_desc" {{ 'selected' if sort=='price_desc' }}>Цена ↓</option>
+          <option value="name" {{ 'selected' if sort=='name' }}>По названию</option>
+        </select>
+      </form>
+    </div>
+  </div>
+  {% if products %}
+  <div class="product-grid">
+    {% for p in products %}
+    {% set wished = p.id in wish_ids %}
+    {% set imgs = p.images.all() %}
+    <a href="{{ url_for('catalog.product', pid=p.id) }}" class="product-card" data-pid="{{ p.id }}">
+      {% if p.badge %}<div class="p-badge {{ p.badge_class }}">{{ p.badge.upper() }}</div>{% endif %}
+
+      <!-- Фото или эмодзи -->
+      <div class="p-img">
+        {% if imgs %}
+          {% for img in imgs %}
+          <div class="p-slide{% if loop.first %} active{% endif %}" data-slide="{{ loop.index0 }}"
+               style="position:absolute;inset:0;opacity:{% if loop.first %}1{% else %}0{% endif %};
+                      transition:opacity .35s;background:var(--gray-800)">
+            <img src="{{ url_for('static', filename='img/uploads/' + img.filename) }}"
+                 style="width:100%;height:100%;object-fit:cover;display:block" alt="{{ p.name }}">
+          </div>
+          {% endfor %}
+          <!-- Точки навигации (только если > 1 фото) -->
+          {% if imgs|length > 1 %}
+          <div class="p-dots" onclick="event.preventDefault()">
+            {% for img in imgs %}
+            <span class="p-dot{% if loop.first %} active{% endif %}"
+                  data-idx="{{ loop.index0 }}"
+                  onmouseenter="switchCardPhoto(this)"></span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% else %}
+          <div class="p-img-inner">{{ p.emoji }}</div>
+        {% endif %}
+      </div>
+
+      {% if current_user.is_authenticated %}
+      <button class="p-wish {{ 'wished' if wished }}"
+              data-url="{{ url_for('cart.wish_toggle', pid=p.id) }}"
+              onclick="event.preventDefault();toggleWish(this)">{{ '♥' if wished else '♡' }}</button>
+      {% endif %}
+      <button class="p-add"
+              data-url="{{ url_for('cart.add', pid=p.id) }}"
+              onclick="event.preventDefault();addToCart(this)">+</button>
+      <div class="p-overlay">
+        <div class="p-info">
+          <div class="p-cat">{{ p.category }}</div>
+          <div class="p-name">{{ p.name }}</div>
+          <div class="p-price">{{ '{:,}'.format(p.price).replace(',', ' ') }} ₽
+            {% if p.old_price %}<span class="old">{{ '{:,}'.format(p.old_price).replace(',', ' ') }} ₽</span>{% endif %}
+          </div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:80px 20px;color:var(--gray-600);font-family:var(--font-m);font-size:12px;letter-spacing:2px">НЕТ ТОВАРОВ В ЭТОЙ КАТЕГОРИИ</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.p-img{position:relative;overflow:hidden}
+.p-slide{position:absolute;inset:0}
+.p-dots{
+  position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  display:flex;gap:5px;z-index:20;opacity:0;transition:opacity .25s;
+}
+.product-card:hover .p-dots{opacity:1}
+@media(hover:none){.p-dots{opacity:1}}
+.p-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:rgba(255,255,255,.45);cursor:pointer;
+  transition:background .2s,transform .2s;flex-shrink:0;
+  display:block;
+}
+.p-dot.active,.p-dot:hover{background:#fff;transform:scale(1.3)}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchCardPhoto(dot) {
+  const card = dot.closest('.product-card');
+  const idx  = parseInt(dot.dataset.idx);
+  card.querySelectorAll('.p-slide').forEach((s, i) => s.style.opacity = i === idx ? '1' : '0');
+  card.querySelectorAll('.p-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+}
+
+async function addToCart(btn) {
+  const url = btn.dataset.url;
+  const fd  = new FormData();
+  fd.append('qty', '1');
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest'},
+      body: fd
+    });
+    const data = await r.json();
+    if (data.ok) {
+      // Анимация кнопки
+      btn.textContent = '✓';
+      btn.style.background = 'var(--green)';
+      setTimeout(() => { btn.textContent = '+'; btn.style.background = ''; }, 1200);
+      // Обновляем счётчик корзины
+      const badge = document.querySelector('.btn-icon .badge-count');
+      if (badge && data.cart_count) badge.textContent = data.cart_count;
+      // Показываем тост
+      showToast(data.msg, 'success');
+    }
+  } catch(e) { console.error(e) }
+}
+
+async function toggleWish(btn) {
+  const url = btn.dataset.url;
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest'}
+    });
+    const data = await r.json();
+    if (data.ok) {
+      if (data.added) {
+        btn.textContent = '♥';
+        btn.classList.add('wished');
+      } else {
+        btn.textContent = '♡';
+        btn.classList.remove('wished');
+      }
+      showToast(data.msg, 'info');
+    }
+  } catch(e) { console.error(e) }
+}
+
+function showToast(msg, type) {
+  const stack = document.querySelector('.flash-stack');
+  if (!stack) return;
+  const el = document.createElement('div');
+  el.className = `flash flash-${type}`;
+  el.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.remove()">×</button>`;
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+</script>
+{% endblock %}

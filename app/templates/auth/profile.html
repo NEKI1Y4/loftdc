@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+{% block title %}Личный кабинет{% endblock %}
+<h1 style="color:red;font-size:100px">НОВЫЙ</h1>
+
+
+{% block footer %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.lk-wrap {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: calc(100vh - 70px);
+  margin-top: 70px;
+}
+
+/* ── Сайдбар ── */
+.lk-side {
+  background: #0d0d0b;
+  border-right: 1px solid rgba(255,255,255,.06);
+  padding: 48px 32px;
+  position: sticky;
+  top: 70px;
+  height: calc(100vh - 70px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.lk-avatar {
+  width: 72px; height: 72px;
+  background: linear-gradient(135deg, rgba(212,197,169,.15), rgba(212,197,169,.05));
+  border: 1px solid rgba(212,197,169,.25);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-d); font-size: 28px; letter-spacing: 2px;
+  color: var(--accent); margin-bottom: 16px;
+}
+.lk-name {
+  font-family: var(--font-d); font-size: 22px; letter-spacing: 1px;
+  color: var(--white); margin-bottom: 4px; line-height: 1.2;
+}
+.lk-email {
+  font-family: var(--font-m); font-size: 10px; color: var(--gray-400);
+  letter-spacing: .5px; margin-bottom: 6px;
+  word-break: break-all;
+}
+.lk-role {
+  display: inline-block; font-family: var(--font-m); font-size: 9px;
+  letter-spacing: 2px; color: var(--accent); border: 1px solid rgba(212,197,169,.3);
+  padding: 3px 10px; text-transform: uppercase; margin-bottom: 36px;
+}
+.lk-nav { flex: 1; }
+.lk-nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; margin-bottom: 4px;
+  font-family: var(--font-m); font-size: 10px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--gray-400);
+  cursor: pointer; border: 1px solid transparent;
+  transition: all .2s; user-select: none;
+}
+.lk-nav-item:hover { color: var(--white); background: rgba(255,255,255,.03); }
+.lk-nav-item.active {
+  color: var(--white); border-color: rgba(212,197,169,.2);
+  background: rgba(212,197,169,.05);
+}
+.lk-nav-item .lk-nav-icon { font-size: 16px; width: 20px; text-align: center; }
+.lk-nav-item .lk-nav-badge {
+  margin-left: auto; background: var(--accent); color: #000;
+  font-size: 9px; padding: 2px 7px; border-radius: 10px; font-weight: 700;
+}
+.lk-side-footer { padding-top: 24px; border-top: 1px solid rgba(255,255,255,.05); }
+.lk-side-footer a {
+  display: block; font-family: var(--font-m); font-size: 10px;
+  letter-spacing: 1px; color: var(--gray-400); text-decoration: none;
+  padding: 8px 0; transition: color .2s;
+}
+.lk-side-footer a:hover { color: var(--white); }
+
+
+/* ── Контент ── */
+.lk-content { padding: 48px 56px; }
+.lk-panel { display: none; }
+.lk-panel.active { display: block; }
+.lk-section-title {
+  font-family: var(--font-d); font-size: 48px; letter-spacing: 2px;
+  color: var(--white); margin-bottom: 6px; line-height: 1;
+}
+.lk-section-sub {
+  font-family: var(--font-m); font-size: 10px; letter-spacing: 2px;
+  color: var(--gray-400); text-transform: uppercase; margin-bottom: 36px;
+}
+
+/* ── Карточки заказов ── */
+.order-card {
+  border: 1px solid rgba(255,255,255,.06); padding: 24px;
+  margin-bottom: 12px; cursor: pointer; transition: all .25s;
+  position: relative; overflow: hidden;
+}
+.order-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: transparent; transition: background .25s;
+}
+.order-card:hover { border-color: rgba(255,255,255,.14); }
+.order-card:hover::before { background: var(--accent); }
+.order-card-head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
+}
+.order-card-id { font-family: var(--font-m); font-size: 10px; color: var(--gray-400); letter-spacing: 2px; }
+.order-card-total { font-family: var(--font-d); font-size: 28px; color: var(--accent); }
+.order-card-items { color: var(--gray-300); font-size: 14px; margin-bottom: 12px; line-height: 1.5; }
+
+/* ── Настройки ── */
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.lk-info-row {
+  display: grid; grid-template-columns: 160px 1fr; gap: 0;
+  border-bottom: 1px solid rgba(255,255,255,.04); padding: 14px 0; align-items: center;
+}
+.lk-info-label { font-family: var(--font-m); font-size: 10px; letter-spacing: 1px; color: var(--gray-400); text-transform: uppercase; }
+.lk-info-val { font-size: 15px; color: var(--white); }
+
+/* ── Избранное ── */
+.wish-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+@media (max-width: 900px) {
+  .lk-wrap { grid-template-columns: 1fr; }
+  .lk-side { position: static; height: auto; padding: 32px 20px; }
+  .lk-content { padding: 32px 20px; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .wish-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="lk-wrap">
+
+  <!-- ═══ САЙДБАР ═══════════════════════════════════════════════════════════ -->
+  <aside class="lk-side">
+    <div class="lk-avatar">{{ current_user.name[:2].upper() }}</div>
+    <div class="lk-name">{{ current_user.name }}</div>
+    <div class="lk-email">{{ current_user.email }}</div>
+    <div class="lk-role">{{ 'Администратор' if current_user.is_admin else 'Менеджер' if current_user.is_manager else 'Покупатель' }}</div>
+
+    <nav class="lk-nav">
+      <div class="lk-nav-item active" onclick="switchTab('orders')">
+        <span class="lk-nav-icon">🛒</span> Заказы
+        {% if orders %}<span class="lk-nav-badge">{{ orders|length }}</span>{% endif %}
+      </div>
+      <div class="lk-nav-item" onclick="switchTab('wishlist')">
+        <span class="lk-nav-icon">♥</span> Избранное
+        {% if wishlist %}<span class="lk-nav-badge">{{ wishlist|length }}</span>{% endif %}
+      </div>
+      <div class="lk-nav-item" onclick="switchTab('settings')">
+        <span class="lk-nav-icon">⚙</span> Настройки
+      </div>
+      <div class="lk-nav-item" onclick="switchTab('security')">
+        <span class="lk-nav-icon">🔒</span> Безопасность
+      </div>
+    </nav>
+
+    <div class="lk-side-footer">
+      {% if current_user.is_manager %}
+      <a href="{{ url_for('admin.dashboard') }}" style="color:var(--accent)">⚡ Панель управления</a>
+      {% endif %}
+      <a href="{{ url_for('catalog.index') }}">← В каталог</a>
+      <a href="{{ url_for('auth.logout') }}" style="color:var(--gray-600)">Выйти из аккаунта</a>
+    </div>
+  </aside>
+
+  <!-- ═══ КОНТЕНТ ══════════════════════════════════════════════════════════ -->
+  <main class="lk-content">
+
+    <!-- Заказы -->
+    <div class="lk-panel active" id="panel-orders">
+      <div class="lk-section-title">ЗАКАЗЫ</div>
+      <div class="lk-section-sub">история покупок</div>
+
+      {% if orders %}
+        {% set color_map = {'Новый':'blue','В обработке':'yellow','Отправлен':'yellow','Доставлен':'green','Отменён':'red'} %}
+        {% for o in orders %}
+        <div class="order-card" onclick="location.href='/orders/{{ o.id }}'">
+          <div class="order-card-head">
+            <span class="order-card-id">ЗАКАЗ #{{ o.id }} · {{ o.created_at.strftime('%d.%m.%Y') }}</span>
+            <span class="badge-status badge-{{ color_map.get(o.status,'blue') }}">{{ o.status }}</span>
+          </div>
+          <div class="order-card-items">
+            {% for item in o.items.all()[:3] %}{{ item.emoji }} {{ item.name }}{% if not loop.last %} &nbsp;·&nbsp; {% endif %}{% endfor %}
+            {% if o.items.count() > 3 %} <span style="color:var(--gray-600)">+{{ o.items.count()-3 }} ещё</span>{% endif %}
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-family:var(--font-m);font-size:10px;color:var(--gray-400)">
+              {{ o.delivery }} · {{ o.payment }}
+              {% if o.is_paid %}<span style="color:#27ae60;margin-left:8px">✓ Оплачено</span>{% endif %}
+            </div>
+            <div style="display:flex;align-items:center;gap:16px">
+              <span style="font-family:var(--font-d);font-size:28px;color:var(--accent)">{{ '{:,}'.format(o.total).replace(',', ' ') }} ₽</span>
+              <span style="font-family:var(--font-m);font-size:10px;color:var(--accent);letter-spacing:1px">ДЕТАЛИ →</span>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div style="text-align:center;padding:80px 20px">
+        <div style="font-size:48px;margin-bottom:20px;opacity:.3">🛒</div>
+        <div style="font-family:var(--font-m);font-size:11px;letter-spacing:2px;color:var(--gray-600);margin-bottom:24px">У ВАС ЕЩЁ НЕТ ЗАКАЗОВ</div>
+        <a href="{{ url_for('catalog.index') }}" class="btn-primary btn-sm">ПЕРЕЙТИ В КАТАЛОГ</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Избранное -->
+    <div class="lk-panel" id="panel-wishlist">
+      <div class="lk-section-title">ИЗБРАННОЕ</div>
+      <div class="lk-section-sub">сохранённые товары</div>
+      {% if wishlist %}
+      <div class="wish-grid">
+        {% for p in wishlist %}
+        <a href="{{ url_for('catalog.product', pid=p.id) }}"
+           style="display:block;border:1px solid rgba(255,255,255,.07);padding:20px;
+                  text-decoration:none;transition:border-color .25s;position:relative"
+           onmouseover="this.style.borderColor='rgba(212,197,169,.3)'"
+           onmouseout="this.style.borderColor='rgba(255,255,255,.07)'">
+          <div style="font-size:40px;text-align:center;margin-bottom:12px">{{ p.emoji }}</div>
+          <div style="font-size:14px;color:var(--white);margin-bottom:6px;line-height:1.4">{{ p.name }}</div>
+          <div style="font-family:var(--font-d);font-size:22px;color:var(--accent)">{{ '{:,}'.format(p.price).replace(',', ' ') }} ₽</div>
+          <form method="POST" action="{{ url_for('cart.wish_toggle', pid=p.id) }}"
+                style="position:absolute;top:12px;right:12px" onclick="event.stopPropagation()">
+            <button type="submit" style="background:none;border:none;color:var(--accent);font-size:16px;cursor:pointer">♥</button>
+          </form>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:80px 20px">
+        <div style="font-size:48px;margin-bottom:20px;opacity:.3">♥</div>
+        <div style="font-family:var(--font-m);font-size:11px;letter-spacing:2px;color:var(--gray-600)">ИЗБРАННОЕ ПУСТО</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Настройки -->
+    <div class="lk-panel" id="panel-settings">
+      <div class="lk-section-title">НАСТРОЙКИ</div>
+      <div class="lk-section-sub">личные данные</div>
+
+      <!-- Текущие данные -->
+      <div style="border:1px solid rgba(255,255,255,.06);padding:24px;margin-bottom:32px">
+        <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:16px">ТЕКУЩИЕ ДАННЫЕ</div>
+        <div class="lk-info-row"><span class="lk-info-label">Имя</span><span class="lk-info-val">{{ current_user.name }}</span></div>
+        <div class="lk-info-row"><span class="lk-info-label">Телефон</span><span class="lk-info-val">{{ current_user.phone or '—' }}</span></div>
+        <div class="lk-info-row"><span class="lk-info-label">Email</span><span class="lk-info-val">{{ current_user.email }}</span></div>
+        <div class="lk-info-row" style="border:none"><span class="lk-info-label">Адрес</span><span class="lk-info-val">{{ current_user.address or '—' }}</span></div>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.profile_save') }}">
+        <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:20px">ИЗМЕНИТЬ ДАННЫЕ</div>
+        <div class="settings-grid">
+          <div class="form-group">
+            <label>Имя</label>
+            <input type="text" name="name" value="{{ current_user.name }}">
+          </div>
+          <div class="form-group">
+            <label>Телефон</label>
+            <input type="tel" name="phone" value="{{ current_user.phone or '' }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Адрес доставки</label>
+          <input type="text" name="address" value="{{ current_user.address or '' }}" placeholder="Улица, дом, квартира">
+        </div>
+        <button type="submit" class="btn-primary">СОХРАНИТЬ →</button>
+      </form>
+    </div>
+
+    <!-- Безопасность -->
+    <div class="lk-panel" id="panel-security">
+      <div class="lk-section-title">БЕЗОПАСНОСТЬ</div>
+      <div class="lk-section-sub">смена пароля</div>
+
+      <div style="max-width:480px">
+        <div style="border:1px solid rgba(255,255,255,.06);padding:24px;margin-bottom:28px">
+          <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:12px">АККАУНТ</div>
+          <div class="lk-info-row"><span class="lk-info-label">Email</span><span class="lk-info-val">{{ current_user.email }}</span></div>
+          <div class="lk-info-row" style="border:none"><span class="lk-info-label">Пароль</span><span class="lk-info-val" style="color:var(--gray-400)">••••••••</span></div>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.profile_save') }}">
+          <input type="hidden" name="name" value="{{ current_user.name }}">
+          <input type="hidden" name="phone" value="{{ current_user.phone or '' }}">
+          <input type="hidden" name="address" value="{{ current_user.address or '' }}">
+          <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:20px">НОВЫЙ ПАРОЛЬ</div>
+          <div class="form-group">
+            <label>Новый пароль</label>
+            <input type="password" name="password" placeholder="Минимум 6 символов">
+          </div>
+          <button type="submit" class="btn-primary">ИЗМЕНИТЬ ПАРОЛЬ →</button>
+        </form>
+
+        <div style="margin-top:28px;padding:16px 20px;border:1px solid rgba(255,255,255,.05)">
+          <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--gray-400);margin-bottom:8px">ЗАБЫЛИ ПАРОЛЬ?</div>
+          <p style="font-size:13px;color:var(--gray-400);margin-bottom:12px;font-style:italic">Отправим ссылку для сброса на вашу почту.</p>
+          <a href="{{ url_for('auth.forgot_password') }}" class="btn-ghost btn-sm">СБРОСИТЬ ЧЕРЕЗ EMAIL</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchTab(name) {
+  document.querySelectorAll('.lk-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.lk-nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+</script>
+{% endblock %}

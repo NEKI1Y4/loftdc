@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Журнал{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:100px">
+  <div class="section-header">
+    <span class="section-num">→</span>
+    <h1 class="section-title">ЖУРНАЛ LOFTDC</h1>
+    <div class="section-line"></div>
+  </div>
+  <p class="section-sub">Советы по интерьеру, обзоры и вдохновение для вашего дома</p>
+  {% if articles %}
+  <div class="blog-grid">
+    {% for a in articles %}
+    <a href="{{ url_for('blog.detail', aid=a.id) }}" class="blog-card">
+      <div class="blog-card-img">{{ a.emoji }}</div>
+      <div class="blog-card-body">
+        <div class="blog-card-cat">{{ a.category }}</div>
+        <div class="blog-card-title">{{ a.title }}</div>
+        <div class="blog-card-text">{{ a.description[:120] }}</div>
+        <div class="blog-card-date">{{ a.created_at.strftime('%d %B %Y') }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:80px 20px;color:var(--gray-600);font-family:var(--font-m);font-size:12px;letter-spacing:2px">СТАТЕЙ ЕЩЁ НЕТ</div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Доставка и оплата{% endblock %}
+{% block content %}
+<div class="text-page" style="max-width:1100px">
+  <h1>ДОСТАВКА<br>И ОПЛАТА</h1>
+  <p>Осуществляем доставку по всей России. Москва и область — собственными силами, регионы — через СДЭК и ПЭК.</p>
+  <h2>КАК МЫ РАБОТАЕМ</h2>
+  <div class="delivery-steps">
+    <div class="d-step"><div class="d-step-num">01</div><div class="d-step-title">ЗАКАЗ</div><div class="d-step-text">Выбираете товар, оформляете заказ онлайн. Менеджер подтвердит наличие и согласует детали.</div></div>
+    <div class="d-step"><div class="d-step-num">02</div><div class="d-step-title">ОПЛАТА</div><div class="d-step-text">Предоплата 50% при заказе. Остаток — при получении. Рассрочка 0% через банк.</div></div>
+    <div class="d-step"><div class="d-step-num">03</div><div class="d-step-title">ПРОИЗВОДСТВО</div><div class="d-step-text">Изделия из наличия — за 1–3 дня. Индивидуальные заказы — 14–28 рабочих дней.</div></div>
+    <div class="d-step"><div class="d-step-num">04</div><div class="d-step-title">ДОСТАВКА</div><div class="d-step-text">Бесплатный подъём на этаж и сборка в Москве. Регионы — СДЭК/ПЭК за счёт покупателя.</div></div>
+  </div>
+  <h2>СТОИМОСТЬ ДОСТАВКИ</h2>
+  <table class="price-table">
+    <thead><tr><th>Направление</th><th>Сумма заказа</th><th>Стоимость</th><th>Сроки</th></tr></thead>
+    <tbody>
+      <tr><td>Москва (до МКАД)</td><td>любая</td><td class="price-free">Бесплатно</td><td>1–2 дня</td></tr>
+      <tr><td>Подмосковье (30 км)</td><td>от 80 000 ₽</td><td class="price-free">Бесплатно</td><td>2–3 дня</td></tr>
+      <tr><td>Подмосковье (30 км)</td><td>до 80 000 ₽</td><td>2 900 ₽</td><td>2–3 дня</td></tr>
+      <tr><td>Россия (СДЭК)</td><td>от 150 000 ₽</td><td class="price-free">Бесплатно</td><td>5–10 дней</td></tr>
+      <tr><td>Россия (СДЭК)</td><td>до 150 000 ₽</td><td>По тарифам СДЭК</td><td>5–10 дней</td></tr>
+      <tr><td>Страны СНГ</td><td>любая</td><td>По запросу</td><td>14–21 день</td></tr>
+    </tbody>
+  </table>
+  <h2>СПОСОБЫ ОПЛАТЫ</h2>
+  <ul>
+    <li>Банковская карта онлайн (Visa, Mastercard, МИР)</li>
+    <li>Наличные или карта при получении</li>
+    <li>Безналичный расчёт для юридических лиц</li>
+    <li>Рассрочка 0% через Тинькофф (3, 6, 12 месяцев)</li>
+  </ul>
+</div>
+{% endblock %}

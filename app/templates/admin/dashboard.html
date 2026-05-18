@@ -1,0 +1,107 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Дашборд{% endblock %}
+{% block page_title %}ДАШБОРД{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('admin.products_new') }}" class="btn-primary btn-sm">+ Товар</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- Общая статистика -->
+<div class="stats-grid">
+  <div class="stat-card accent-card"><span class="num">{{ stats.new_orders }}</span><div class="lbl">Новых заказов</div></div>
+  <div class="stat-card"><span class="num">{{ stats.orders }}</span><div class="lbl">Всего заказов</div></div>
+  <div class="stat-card"><span class="num">{{ stats.products }}</span><div class="lbl">Товаров</div></div>
+  <div class="stat-card"><span class="num">{{ '{:,}'.format(stats.revenue).replace(',', ' ') }}</span><div class="lbl">Общая выручка ₽</div></div>
+  <div class="stat-card"><span class="num">{{ stats.users }}</span><div class="lbl">Пользователей</div></div>
+</div>
+
+<!-- Финансы за период -->
+<div class="admin-card" style="margin-bottom:20px">
+  <div class="admin-card-header">
+    <div class="admin-card-title">💰 ФИНАНСЫ</div>
+    <div style="display:flex;gap:6px">
+      {% for p,label in [('day','День'),('week','Неделя'),('month','Месяц'),('quarter','Квартал'),('year','Год')] %}
+      <a href="{{ url_for('admin.dashboard', period=p) }}"
+         style="font-family:var(--font-m);font-size:9px;letter-spacing:1px;padding:5px 12px;
+                border:1px solid {{ 'rgba(212,197,169,.4)' if period==p else 'rgba(255,255,255,.1)' }};
+                color:{{ 'var(--accent)' if period==p else 'var(--gray-400)' }};
+                text-decoration:none;text-transform:uppercase">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div style="padding:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+    <div style="text-align:center;padding:16px;background:rgba(39,174,96,.08);border:1px solid rgba(39,174,96,.15)">
+      <div style="font-family:var(--font-d);font-size:clamp(24px,3vw,36px);color:#27ae60">
+        {{ '{:,}'.format(stats.income_period).replace(',', ' ') }}
+      </div>
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--gray-400);margin-top:4px">ПРИХОД ₽</div>
+    </div>
+    <div style="text-align:center;padding:16px;background:rgba(192,57,43,.08);border:1px solid rgba(192,57,43,.15)">
+      <div style="font-family:var(--font-d);font-size:clamp(24px,3vw,36px);color:var(--red)">
+        {{ '{:,}'.format(stats.refunds_period).replace(',', ' ') }}
+      </div>
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--gray-400);margin-top:4px">ВОЗВРАТЫ ₽</div>
+    </div>
+    <div style="text-align:center;padding:16px;background:rgba(243,156,18,.08);border:1px solid rgba(243,156,18,.15)">
+      <div style="font-family:var(--font-d);font-size:clamp(24px,3vw,36px);color:#f39c12">
+        {{ '{:,}'.format(stats.expense_period).replace(',', ' ') }}
+      </div>
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--gray-400);margin-top:4px">РАСХОДЫ ₽</div>
+    </div>
+    <div style="text-align:center;padding:16px;background:rgba(212,197,169,.08);border:1px solid rgba(212,197,169,.2)">
+      <div style="font-family:var(--font-d);font-size:clamp(24px,3vw,36px);
+           color:{{ '#27ae60' if stats.net_period >= 0 else 'var(--red)' }}">
+        {{ '{:,}'.format(stats.net_period).replace(',', ' ') }}
+      </div>
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--gray-400);margin-top:4px">ЧИСТАЯ ВЫРУЧКА ₽</div>
+    </div>
+  </div>
+  <div style="padding:0 20px 16px;display:flex;gap:12px">
+    <a href="{{ url_for('admin.finance', period=period) }}" class="btn-ghost btn-sm">Все транзакции →</a>
+    <a href="{{ url_for('admin.reports') }}" class="btn-ghost btn-sm">Создать отчёт →</a>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px">
+  <!-- Последние заказы -->
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <div class="admin-card-title">ПОСЛЕДНИЕ ЗАКАЗЫ</div>
+      <a href="{{ url_for('admin.orders') }}" class="action-btn">Все →</a>
+    </div>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>#</th><th>Клиент</th><th>Сумма</th><th>Статус</th></tr></thead>
+        <tbody>
+          {% for o in recent_orders %}
+          {% set cm = {'Новый':'blue','В обработке':'yellow','Отправлен':'yellow','Доставлен':'green','Отменён':'red'} %}
+          <tr onclick="location.href='{{ url_for('admin.orders_detail', oid=o.id) }}'" style="cursor:pointer">
+            <td style="font-family:var(--font-m)">#{{ o.id }}</td>
+            <td>{{ o.user_name }}</td>
+            <td style="font-family:var(--font-m);color:var(--accent)">{{ '{:,}'.format(o.total).replace(',', ' ') }} ₽</td>
+            <td><span class="badge-status badge-{{ cm.get(o.status,'blue') }}">{{ o.status }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="admin-empty">НЕТ ЗАКАЗОВ</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Быстрые действия -->
+  <div class="admin-card">
+    <div class="admin-card-header"><div class="admin-card-title">БЫСТРЫЕ ДЕЙСТВИЯ</div></div>
+    <div style="padding:24px;display:flex;flex-direction:column;gap:10px">
+      <a href="{{ url_for('admin.products_new') }}" class="btn-primary btn-sm" style="text-align:center">+ ДОБАВИТЬ ТОВАР</a>
+      <a href="{{ url_for('admin.articles_new') }}" class="btn-outline btn-sm" style="text-align:center">+ НОВАЯ СТАТЬЯ</a>
+      <a href="{{ url_for('admin.orders') }}?status=Новый" class="btn-ghost" style="text-align:center;display:block">НОВЫЕ ЗАКАЗЫ ({{ stats.new_orders }})</a>
+      <a href="{{ url_for('admin.messages') }}" class="btn-ghost" style="text-align:center;display:block">СООБЩЕНИЯ ({{ stats.messages }})</a>
+      <a href="{{ url_for('admin.finance') }}" class="btn-ghost" style="text-align:center;display:block">💰 ФИНАНСЫ</a>
+      <a href="{{ url_for('admin.reports') }}" class="btn-ghost" style="text-align:center;display:block">📊 СОЗДАТЬ ОТЧЁТ</a>
+      <a href="{{ url_for('admin.orders_export') }}" class="btn-ghost" style="text-align:center;display:block">↓ ЭКСПОРТ CSV</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

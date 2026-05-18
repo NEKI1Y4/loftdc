@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}404 — Не найдено{% endblock %}
+{% block content %}
+<div class="error-page">
+  <div class="error-code">404</div>
+  <div class="error-title">СТРАНИЦА НЕ НАЙДЕНА</div>
+  <p class="error-text">Возможно, она была перемещена или удалена.</p>
+  <a href="{{ url_for('main.index') }}" class="btn-primary">НА ГЛАВНУЮ</a>
+</div>
+{% endblock %}

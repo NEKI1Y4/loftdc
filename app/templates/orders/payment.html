@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Оплата заказа #{{ order.id }}{% endblock %}
+{% block content %}
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+  <div style="width:100%;max-width:520px">
+    <div style="font-family:var(--font-m);font-size:10px;letter-spacing:3px;color:var(--gray-400);margin-bottom:12px">ОПЛАТА ЗАКАЗА</div>
+    <h1 style="font-family:var(--font-d);font-size:56px;margin-bottom:4px;line-height:1">ЗАКАЗ <span style="color:var(--accent)">#{{ order.id }}</span></h1>
+    <div style="font-family:var(--font-m);font-size:10px;color:var(--gray-400);letter-spacing:1px;margin-bottom:32px">{{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+
+    <!-- Состав -->
+    <div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);margin-bottom:20px">
+      {% for item in order.items %}
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.04)">
+        <span style="font-size:22px">{{ item.emoji }}</span>
+        <span style="flex:1;font-size:15px">{{ item.name }}</span>
+        <span style="font-family:var(--font-m);font-size:11px;color:var(--gray-400)">× {{ item.qty }}</span>
+        <span style="font-family:var(--font-m);font-size:13px;color:var(--accent)">{{ '{:,}'.format(item.price*item.qty).replace(',', ' ') }} ₽</span>
+      </div>
+      {% endfor %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px">
+        <span style="font-family:var(--font-m);font-size:10px;letter-spacing:2px;color:var(--gray-400)">ИТОГО</span>
+        <span style="font-family:var(--font-d);font-size:36px;color:var(--white)">{{ '{:,}'.format(order.total).replace(',', ' ') }} ₽</span>
+      </div>
+    </div>
+
+    <!-- Способ оплаты -->
+    <div style="background:rgba(212,197,169,.06);border:1px solid rgba(212,197,169,.15);padding:16px 20px;margin-bottom:24px;display:flex;align-items:center;gap:12px">
+      <span style="font-size:20px">💳</span>
+      <div>
+        <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--gray-400);margin-bottom:3px">СПОСОБ ОПЛАТЫ</div>
+        <div style="font-size:15px">{{ order.payment }}</div>
+      </div>
+    </div>
+
+    <!-- Демо-форма оплаты (заглушка) -->
+    <div style="border:1px solid rgba(255,255,255,.1);padding:28px;margin-bottom:20px">
+      <div style="font-family:var(--font-m);font-size:9px;letter-spacing:2px;color:var(--accent);margin-bottom:20px">ДАННЫЕ КАРТЫ</div>
+      <div class="form-group" style="margin-bottom:16px">
+        <label>Номер карты</label>
+        <input type="text" id="card_number" placeholder="0000 0000 0000 0000" maxlength="19" autocomplete="off"
+               style="font-family:var(--font-m);letter-spacing:2px">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+        <div class="form-group" style="margin:0">
+          <label>Срок действия</label>
+          <input type="text" id="card_exp" placeholder="ММ/ГГ" maxlength="5" autocomplete="off">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>CVV</label>
+          <input type="text" id="card_cvv" placeholder="•••" maxlength="3" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>Имя держателя карты</label>
+        <input type="text" id="card_name" placeholder="IVAN IVANOV" style="text-transform:uppercase" autocomplete="off">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px">
+      <button onclick="processPayment()" id="pay-btn" class="btn-primary btn-full" style="flex:1">
+        ОПЛАТИТЬ {{ '{:,}'.format(order.total).replace(',', ' ') }} ₽ →
+      </button>
+    </div>
+
+    <div style="text-align:center;margin-top:16px">
+      <a href="{{ url_for('orders.cancel_order', oid=order.id) }}"
+         onclick="return confirm('Отменить заказ?')"
+         style="font-family:var(--font-m);font-size:10px;color:var(--gray-400);letter-spacing:1px">
+        Отменить заказ
+      </a>
+    </div>
+
+    <div style="margin-top:20px;text-align:center;font-family:var(--font-m);font-size:10px;color:var(--gray-600);letter-spacing:.5px;line-height:1.8">
+      🔒 Платёж защищён шифрованием TLS 1.3<br>
+      Данные карты не сохраняются на сервере
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+// Маска карты
+document.getElementById('card_number').addEventListener('input', function(e) {
+  let v = e.target.value.replace(/\D/g,'').slice(0,16);
+  e.target.value = v.replace(/(.{4})/g,'$1 ').trim();
+});
+// Маска срока
+document.getElementById('card_exp').addEventListener('input', function(e) {
+  let v = e.target.value.replace(/\D/g,'').slice(0,4);
+  if(v.length >= 2) v = v.slice(0,2)+'/'+v.slice(2);
+  e.target.value = v;
+});
+// Только цифры CVV
+document.getElementById('card_cvv').addEventListener('input', function(e) {
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,3);
+});
+// Имя — только латиница
+document.getElementById('card_name').addEventListener('input', function(e) {
+  e.target.value = e.target.value.replace(/[^a-zA-Z\s]/g,'').toUpperCase();
+});
+
+function processPayment() {
+  const num = document.getElementById('card_number').value.replace(/\s/g,'');
+  const exp = document.getElementById('card_exp').value;
+  const cvv = document.getElementById('card_cvv').value;
+  const name = document.getElementById('card_name').value.trim();
+  if(num.length < 16){ alert('Введите полный номер карты'); return; }
+  if(exp.length < 5){ alert('Введите срок действия карты'); return; }
+  if(cvv.length < 3){ alert('Введите CVV код'); return; }
+  if(!name){ alert('Введите имя держателя карты'); return; }
+
+  const btn = document.getElementById('pay-btn');
+  btn.disabled = true;
+  btn.textContent = 'ОБРАБОТКА...';
+
+  // Имитация оплаты — редирект на подтверждение
+  setTimeout(() => {
+    window.location.href = "{{ url_for('orders.payment_success', oid=order.id) }}";
+  }, 2000);
+}
+</script>
+{% endblock %}

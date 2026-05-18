@@ -1,0 +1,30 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Сообщения{% endblock %}
+{% block page_title %}СООБЩЕНИЯ{% endblock %}
+{% block content %}
+<div class="admin-card">
+  <div class="admin-card-header"><div class="admin-card-title">ВСЕ СООБЩЕНИЯ ({{ items|length }})</div></div>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead><tr><th>Имя</th><th>Email</th><th>Телефон</th><th>Тема</th><th>Сообщение</th><th>Дата</th><th>Действия</th></tr></thead>
+      <tbody>
+        {% for m in items %}
+        <tr style="{{ '' if m.read else 'background:rgba(212,197,169,.04)' }}">
+          <td><strong>{{ m.name }}</strong>{% if not m.read %}<span style="display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;margin-left:6px;vertical-align:middle"></span>{% endif %}</td>
+          <td style="font-family:var(--font-m);font-size:12px">{{ m.email }}</td>
+          <td style="font-family:var(--font-m);font-size:12px">{{ m.phone or '—' }}</td>
+          <td style="font-size:12px">{{ m.subject or '—' }}</td>
+          <td style="font-size:13px;color:var(--gray-200);max-width:280px">{{ m.text[:100] }}{% if m.text|length > 100 %}…{% endif %}</td>
+          <td style="font-family:var(--font-m);font-size:11px;color:var(--gray-600);white-space:nowrap">{{ m.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('admin.messages_delete', mid=m.id) }}" style="display:inline" data-confirm="Удалить сообщение?">
+              <button class="action-btn del">🗑</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}<tr><td colspan="7" class="admin-empty">НЕТ СООБЩЕНИЙ</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
